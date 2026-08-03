@@ -1,0 +1,329 @@
+/* ==========================================================================
+   GLOPKIT CYBER-GLASS DESIGN SYSTEM & TOKEN ENGINE
+   ========================================================================== */
+
+:root {
+  /* HSL Color Palette */
+  --gk-hue-primary: 188;   /* Cyan */
+  --gk-hue-secondary: 265; /* Violet */
+  --gk-hue-accent: 160;    /* Emerald Green for success */
+  --gk-hue-amber: 38;      /* Amber / Orange */
+
+  /* Dark Theme Base Colors */
+  --gk-bg-base: hsl(222, 47%, 5%);
+  --gk-bg-subtle: hsl(222, 40%, 8%);
+  --gk-bg-surface: hsl(222, 35%, 12%);
+
+  /* Enhanced Glass Surfaces — maximum transparency for wallpaper bleed-through */
+  --gk-glass-bg: rgba(255, 255, 255, 0.03);
+  --gk-glass-bg-hover: rgba(255, 255, 255, 0.07);
+  --gk-glass-border: rgba(255, 255, 255, 0.07);
+  --gk-glass-border-hover: rgba(6, 182, 212, 0.4);
+  --gk-border-highlight: rgba(255, 255, 255, 0.1);
+
+  /* Accents */
+  --gk-accent-primary: hsl(var(--gk-hue-primary), 94%, 52%);
+  --gk-accent-secondary: hsl(var(--gk-hue-secondary), 89%, 70%);
+  --gk-accent-glow: rgba(6, 182, 212, 0.3);
+  --gk-violet-glow: rgba(139, 92, 246, 0.3);
+  --gk-emerald: hsl(var(--gk-hue-accent), 84%, 48%);
+
+  /* Typography */
+  --gk-font-display: 'Outfit', -apple-system, sans-serif;
+  --gk-font-body: 'Inter', -apple-system, sans-serif;
+  --gk-font-mono: 'JetBrains Mono', monospace;
+
+  --gk-text-primary: hsl(210, 40%, 98%);
+  --gk-text-secondary: hsl(215, 20%, 80%);
+  --gk-text-muted: hsl(215, 16%, 58%);
+
+  /* Radius Tokens */
+  --gk-radius-sm: 8px;
+  --gk-radius-md: 14px;
+  --gk-radius-lg: 20px;
+  --gk-radius-xl: 28px;
+  --gk-radius-full: 9999px;
+
+  /* Shadows & Lighting */
+  --gk-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --gk-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --gk-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6);
+  --gk-shadow-glow-primary: 0 0 30px rgba(6, 182, 212, 0.4);
+  --gk-shadow-glow-secondary: 0 0 30px rgba(139, 92, 246, 0.4);
+
+  /* Transition Curves */
+  --gk-transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --gk-transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --gk-transition-spring: 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Global Reset & Typography */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  min-height: 100vh;
+}
+
+body {
+  color: var(--gk-text-primary);
+  font-family: var(--gk-font-body);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+
+  /* Wallpaper background from glopkit */
+  background-color: hsl(222, 47%, 4%);
+  background-image: url('/bg.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+/* Dark overlay on top of wallpaper to deepen dark theme + ambient glow */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    linear-gradient(160deg, rgba(6, 182, 212, 0.06) 0%, transparent 35%),
+    linear-gradient(200deg, transparent 60%, rgba(139, 92, 246, 0.06) 100%),
+    rgba(8, 12, 26, 0.72);
+  pointer-events: none;
+}
+
+/* All content above the overlay */
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--gk-font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--gk-text-primary);
+}
+
+/* Glassmorphism Card Utilities */
+.gk-card {
+  background: var(--gk-glass-bg);
+  backdrop-filter: blur(24px) saturate(1.6) brightness(1.05);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6) brightness(1.05);
+  border: 1px solid var(--gk-glass-border);
+  border-radius: var(--gk-radius-md);
+  box-shadow: var(--gk-shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: all var(--gk-transition-normal);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Subtle inner light on top edge */
+.gk-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+  pointer-events: none;
+}
+
+.gk-card-interactive:hover {
+  background: var(--gk-glass-bg-hover);
+  border-color: rgba(6, 182, 212, 0.35);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.25), 0 0 25px rgba(6, 182, 212, 0.18);
+}
+
+/* Gradient Text */
+.gk-gradient-text {
+  background: linear-gradient(135deg, var(--gk-accent-primary) 0%, var(--gk-accent-secondary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Buttons */
+.gk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--gk-radius-sm);
+  font-family: var(--gk-font-body);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  border: none;
+  transition: all var(--gk-transition-normal);
+  text-decoration: none;
+  outline: none;
+}
+
+.gk-btn-primary {
+  background: linear-gradient(135deg, hsl(var(--gk-hue-primary), 94%, 48%), hsl(var(--gk-hue-secondary), 89%, 60%));
+  color: #ffffff;
+  box-shadow: var(--gk-shadow-glow-primary);
+}
+
+.gk-btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow: 0 0 35px rgba(6, 182, 212, 0.55);
+}
+
+.gk-btn-primary:active {
+  transform: translateY(0);
+}
+
+.gk-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gk-text-primary);
+  border: 1px solid var(--gk-glass-border);
+  backdrop-filter: blur(8px);
+}
+
+.gk-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
+}
+
+.gk-btn-sm {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  border-radius: var(--gk-radius-sm);
+}
+
+/* Input Fields */
+.gk-input {
+  width: 100%;
+  background: rgba(8, 14, 30, 0.55);
+  border: 1px solid var(--gk-glass-border);
+  color: var(--gk-text-primary);
+  padding: 10px 16px;
+  border-radius: var(--gk-radius-sm);
+  font-family: var(--gk-font-body);
+  font-size: 0.95rem;
+  transition: all var(--gk-transition-fast);
+  outline: none;
+  backdrop-filter: blur(8px);
+}
+
+.gk-input:focus {
+  border-color: var(--gk-accent-primary);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+  background: rgba(8, 14, 30, 0.75);
+}
+
+.gk-input::placeholder {
+  color: var(--gk-text-muted);
+}
+
+/* Badges */
+.gk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--gk-radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.gk-badge-cyan {
+  background: rgba(6, 182, 212, 0.12);
+  color: var(--gk-accent-primary);
+  border: 1px solid rgba(6, 182, 212, 0.28);
+}
+
+.gk-badge-violet {
+  background: rgba(139, 92, 246, 0.12);
+  color: var(--gk-accent-secondary);
+  border: 1px solid rgba(139, 92, 246, 0.28);
+}
+
+.gk-badge-emerald {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+.gk-badge-amber {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(8, 14, 30, 0.3);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gk-accent-primary);
+}
+
+/* Modal Overlay */
+.gk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 18, 0.75);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: gkFadeIn 200ms ease-out forwards;
+}
+
+@keyframes gkFadeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Password Wall specific */
+.gk-lock-ring {
+  animation: gkPulseRing 2.5s ease-in-out infinite;
+}
+
+@keyframes gkPulseRing {
+  0%, 100% { box-shadow: 0 0 20px rgba(6, 182, 212, 0.3), 0 0 60px rgba(6, 182, 212, 0.1); }
+  50% { box-shadow: 0 0 35px rgba(6, 182, 212, 0.55), 0 0 80px rgba(139, 92, 246, 0.2); }
+}
+
+@keyframes gkShake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-8px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+  90% { transform: translateX(4px); }
+}
+
+.gk-shake {
+  animation: gkShake 0.5s ease-in-out;
+}
