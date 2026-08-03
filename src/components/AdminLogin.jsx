@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Lock, Eye, EyeOff, ShieldAlert, ArrowRight } from 'lucide-react';
 
-const ADMIN_PASSWORD = 'wish2026';
+const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'wish2026';
 
 export default function AdminLogin({ onUnlock }) {
   const [password, setPassword] = useState('');
