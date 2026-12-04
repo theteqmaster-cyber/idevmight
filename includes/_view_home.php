@@ -61,12 +61,12 @@ $skipSplash = isset($_GET['nosplash']);
       <div class="hero-split">
         <div class="hero-copy">
           <div class="eyebrow"><span class="live-dot"></span>EXORNET • ZIMBABWE</div>
-          <h1 class="hero-h1" data-i18n="hero_h1">Verify before you trust.</h1>
+          <h1 class="hero-h1" data-i18n="hero_h1">Stop scams &amp; fake goods before they cost you.</h1>
           <p class="hero-lead" data-i18n="hero_lead">
-            Got a suspicious EcoCash or Econet message? Not sure if a drink, lotion, or medicine is genuine? Check both in seconds—across all 16 official languages of Zimbabwe.
+            Exornet is Zimbabwe's consumer safety shield—check suspicious messages and verify drinks, cosmetics, or medicines in seconds across all 16 official languages.
           </p>
           <div class="cta-row">
-            <a href="/demo" class="btn btn-primary" data-i18n="cta_demo">Open Live Demo →</a>
+            <a href="/demo" class="btn btn-primary" data-i18n="cta_demo">Check a Message or Product →</a>
             <a href="/video" class="btn" data-i18n="cta_video">Watch Demo Video</a>
             <a href="/deck" class="btn" data-i18n="cta_deck">Slide Deck</a>
           </div>
