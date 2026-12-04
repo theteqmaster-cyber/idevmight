@@ -151,6 +151,25 @@ if ($localVideoUrl === '' && $envVideoUrl !== '') {
     </div>
   </main>
 
+  <nav class="mobile-dock" aria-label="Mobile Navigation">
+    <a href="/?nosplash=1" class="dock-link">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="/demo" class="dock-link">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span data-i18n="nav_demo">Demo</span>
+    </a>
+    <a href="/video" class="dock-link active">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      <span data-i18n="nav_video">Video</span>
+    </a>
+    <a href="/deck" class="dock-link">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span data-i18n="nav_deck">Deck</span>
+    </a>
+  </nav>
+
   <footer class="site-footer">
     <div class="wrap footer-row">
       <span>EXORNET • Zimbabwe • 2026<a href="/?teqmaster" class="secret-dot" aria-label="Team Access">.</a></span>

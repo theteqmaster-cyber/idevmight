@@ -70,7 +70,7 @@
 
       setInterval(() => {
         if (!paused) show(cur + 1);
-      }, 2400);
+      }, 2500);
     });
   }
 

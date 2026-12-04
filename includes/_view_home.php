@@ -55,10 +55,32 @@ $skipSplash = isset($_GET['nosplash']);
     </div>
   </header>
 
-  <main class="wrap">
-    <!-- Hero: Text Left + Seamless Borderless 2-Second Rotating Zimbabwe Visuals Right -->
-    <section class="hero-block reveal in-view">
-      <div class="hero-split">
+  <main>
+    <!-- Full-Spread Borderless Hero Banner (Crisp Unblurred 2.5s Crossfade + Shimmer Preload) -->
+    <section class="hero-stage">
+      <div class="hero-bg-layer" aria-hidden="true">
+        <div class="hero-rotator" id="heroRotator">
+          <div class="hero-skeleton skeleton-shimmer">
+            <div class="hero-skeleton-line" style="width:45%;"></div>
+            <div class="hero-skeleton-line" style="width:72%;"></div>
+          </div>
+          <div class="hero-slide active" data-caption="01 / Fake Econet SIM &amp; Data Phishing Trap">
+            <img src="/assets/media/hero_scam_sim.jpg" alt="Real Econet Wireless warning against fake SIM reward phishing site" decoding="async" fetchpriority="high">
+          </div>
+          <div class="hero-slide" data-caption="02 / Seized Counterfeit Drinks &amp; Groceries in Zimbabwe">
+            <img src="/assets/media/hero_counterfeit_raid.jpg" alt="Zimbabwe enforcement seizure of counterfeit cooking oil, drinks, and groceries" decoding="async">
+          </div>
+          <div class="hero-slide" data-caption="03 / Forwarded WhatsApp Free-Data Scam Alert">
+            <img src="/assets/media/hero_whatsapp_scam.jpg" alt="Real Econet Wireless alert against forwarded WhatsApp ZiG data scam" decoding="async">
+          </div>
+          <div class="hero-slide" data-caption="04 / CPC Zimbabwe Repackaged Counterfeit Crackdown">
+            <img src="/assets/media/hero_cpc_seizure.jpg" alt="Consumer Protection Commission Zimbabwe counterfeit sugar crackdown" decoding="async">
+          </div>
+        </div>
+        <div class="hero-scrim"></div>
+      </div>
+
+      <div class="wrap hero-content">
         <div class="hero-copy">
           <div class="eyebrow"><span class="live-dot"></span>EXORNET • ZIMBABWE</div>
           <h1 class="hero-h1" data-i18n="hero_h1">Stop scams &amp; fake goods before they cost you.</h1>
@@ -69,27 +91,6 @@ $skipSplash = isset($_GET['nosplash']);
             <a href="/demo" class="btn btn-primary" data-i18n="cta_demo">Check a Message or Product →</a>
             <a href="/video" class="btn" data-i18n="cta_video">Watch Demo Video</a>
             <a href="/deck" class="btn" data-i18n="cta_deck">Slide Deck</a>
-          </div>
-        </div>
-
-        <div class="hero-visual" aria-label="Real Zimbabwe scam and counterfeit awareness showcase">
-          <div class="hero-rotator" id="heroRotator">
-            <div class="hero-skeleton skeleton-shimmer" aria-hidden="true">
-              <div class="hero-skeleton-line" style="width:52%;"></div>
-              <div class="hero-skeleton-line" style="width:76%;"></div>
-            </div>
-            <div class="hero-slide active" data-caption="01 / Fake Econet SIM &amp; Data Phishing Trap">
-              <img src="/assets/media/hero_scam_sim.jpg" alt="Real Econet Wireless warning against fake SIM reward phishing site" decoding="async" fetchpriority="high">
-            </div>
-            <div class="hero-slide" data-caption="02 / Seized Counterfeit Drinks &amp; Groceries in Zimbabwe">
-              <img src="/assets/media/hero_counterfeit_raid.jpg" alt="Zimbabwe enforcement seizure of counterfeit cooking oil, drinks, and groceries" decoding="async">
-            </div>
-            <div class="hero-slide" data-caption="03 / Forwarded WhatsApp Free-Data Scam Alert">
-              <img src="/assets/media/hero_whatsapp_scam.jpg" alt="Real Econet Wireless alert against forwarded WhatsApp ZiG data scam" decoding="async">
-            </div>
-            <div class="hero-slide" data-caption="04 / CPC Zimbabwe Repackaged Counterfeit Crackdown">
-              <img src="/assets/media/hero_cpc_seizure.jpg" alt="Consumer Protection Commission Zimbabwe counterfeit sugar crackdown" decoding="async">
-            </div>
           </div>
 
           <div id="heroCaptionBar" class="hero-caption-bar">
@@ -104,6 +105,8 @@ $skipSplash = isset($_GET['nosplash']);
         </div>
       </div>
     </section>
+
+    <div class="wrap">
 
     <!-- Ordered Quick Hub -->
     <section class="section" aria-labelledby="hubHeading">
@@ -280,7 +283,27 @@ $skipSplash = isset($_GET['nosplash']);
         </article>
       </div>
     </section>
+    </div>
   </main>
+
+  <nav class="mobile-dock" aria-label="Mobile Navigation">
+    <a href="/?nosplash=1" class="dock-link active">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="/demo" class="dock-link">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span data-i18n="nav_demo">Demo</span>
+    </a>
+    <a href="/video" class="dock-link">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      <span data-i18n="nav_video">Video</span>
+    </a>
+    <a href="/deck" class="dock-link">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span data-i18n="nav_deck">Deck</span>
+    </a>
+  </nav>
 
   <footer class="site-footer">
     <div class="wrap footer-row">
