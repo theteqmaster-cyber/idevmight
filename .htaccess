@@ -1,4 +1,3 @@
 RewriteEngine On
-RewriteCond %{REQUEST_URI} !^/assets/
+RewriteCond %{REQUEST_URI} !^/(assets|videos)/
 RewriteRule ^(.*)$ api/index.php [QSA,L]
-

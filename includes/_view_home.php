@@ -1,6 +1,6 @@
 <?php
 /**
- * _view_home.php — 1.2s EXORNET Decoy Splash → Clean, Ordered Public Showcase Dashboard.
+ * _view_home.php — 1.2s EXORNET Decoy Splash → Clean, Ordered Public Dashboard.
  */
 $skipSplash = isset($_GET['nosplash']);
 ?>
@@ -39,6 +39,7 @@ $skipSplash = isset($_GET['nosplash']);
 
       <nav class="nav-links" aria-label="Primary">
         <a href="/demo" class="nav-item">Live Demo</a>
+        <a href="/video" class="nav-item">Video</a>
         <a href="/deck" class="nav-item">Slide Deck</a>
         <a href="#team" class="nav-item">Team</a>
         <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="nav-item">GitHub ↗</a>
@@ -55,27 +56,28 @@ $skipSplash = isset($_GET['nosplash']);
 
   <main class="wrap">
     <!-- Hero -->
-    <section class="hero-block">
-      <div class="eyebrow">EXORNET • ZIMBABWE</div>
+    <section class="hero-block reveal in-view">
+      <div class="eyebrow"><span class="live-dot"></span>EXORNET • ZIMBABWE</div>
       <h1 class="hero-h1">Verify before you trust.</h1>
       <p class="hero-lead">
-        Got a suspicious EcoCash or Econet message? Not sure if a drink, lotion, or medicine is genuine? Check both in seconds right from our web app—with WhatsApp and zero-data USSD on our roadmap next.
+        Got a suspicious EcoCash or Econet message? Not sure if a drink, lotion, or medicine is genuine? Check both in seconds right from our web app—bringing quality and digital trust back to Zimbabwe, one consumer at a time.
       </p>
       <div class="cta-row">
         <a href="/demo" class="btn btn-primary">Open Live Demo →</a>
-        <a href="/deck" class="btn">View Slide Deck</a>
+        <a href="/video" class="btn">Watch Demo Video</a>
+        <a href="/deck" class="btn">Slide Deck</a>
       </div>
     </section>
 
-    <!-- Ordered 01–04 Hub -->
+    <!-- Ordered Quick Hub -->
     <section class="section" aria-labelledby="hubHeading">
-      <div class="section-head">
-        <div class="eyebrow">OVERVIEW</div>
+      <div class="section-head reveal">
+        <div class="eyebrow">QUICK ACCESS</div>
         <h2 id="hubHeading" class="section-title">Explore Exornet</h2>
       </div>
 
       <div class="hub-grid">
-        <a href="/demo" class="hub-card">
+        <a href="/demo" class="hub-card reveal">
           <div class="hub-top">
             <span class="hub-num">01</span>
             <span class="hub-arrow">↗</span>
@@ -84,72 +86,134 @@ $skipSplash = isset($_GET['nosplash']);
           <p class="hub-desc">Chat with Exornet to check suspicious messages, screenshots, or products with a clear color-coded risk index in English, ChiShona, and IsiNdebele.</p>
         </a>
 
-        <a href="/deck" class="hub-card">
+        <a href="/video" class="hub-card reveal reveal-d1">
           <div class="hub-top">
             <span class="hub-num">02</span>
             <span class="hub-arrow">↗</span>
           </div>
-          <h3 class="hub-title">Slide Deck</h3>
-          <p class="hub-desc">Walk through our 5-slide interactive presentation featuring the live verification architecture animation and impact summary.</p>
+          <h3 class="hub-title">Submission Video</h3>
+          <p class="hub-desc">Watch our guided walkthrough showcasing live scam protection, counterfeit product checks, and how Exornet works end-to-end.</p>
         </a>
 
-        <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="hub-card">
+        <a href="/deck" class="hub-card reveal reveal-d2">
           <div class="hub-top">
             <span class="hub-num">03</span>
             <span class="hub-arrow">↗</span>
           </div>
-          <h3 class="hub-title">GitHub Repository</h3>
-          <p class="hub-desc">Inspect the clean PHP, SQLite, and Cassava AI CAIMEx source code along with our automated end-to-end verification tests.</p>
+          <h3 class="hub-title">Slide Deck</h3>
+          <p class="hub-desc">Step through our clean 5-slide overview featuring the verification architecture animation and real-world Zimbabwean impact.</p>
         </a>
 
-        <a href="#team" class="hub-card">
+        <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="hub-card reveal reveal-d3">
           <div class="hub-top">
             <span class="hub-num">04</span>
-            <span class="hub-arrow">↓</span>
+            <span class="hub-arrow">↗</span>
           </div>
-          <h3 class="hub-title">About the Team</h3>
-          <p class="hub-desc">Meet the four builders behind Exornet, bringing digital trust and product quality back to everyday Zimbabweans.</p>
+          <h3 class="hub-title">GitHub Repository</h3>
+          <p class="hub-desc">Browse the clean PHP, SQLite, and Cassava AI CAIMEx source code along with our automated verification suite.</p>
         </a>
+      </div>
+    </section>
+
+    <!-- About the Project -->
+    <section class="section" id="about" aria-labelledby="aboutHeading">
+      <div class="section-head reveal">
+        <div class="eyebrow">ABOUT THE PROJECT</div>
+        <h2 id="aboutHeading" class="section-title">Why Exornet exists</h2>
+        <p style="color:var(--text-2);font-size:0.96rem;max-width:680px;margin-top:0.5rem;">
+          Across Zimbabwe, mobile-wallet phishing drains hard-earned money while counterfeit drinks, cosmetics, and medicines quietly harm families. Exornet turns verification into one simple habit anyone can use in seconds.
+        </p>
+      </div>
+
+      <div class="info-grid-3">
+        <div class="info-tile reveal">
+          <div class="hub-num">PILLAR 01</div>
+          <h3>Message &amp; Scam Shield</h3>
+          <p>Detects spoofed personal numbers pretending to be official EcoCash/Econet shortcodes, phishing links, and PIN traps—hiding sensitive PINs before checking.</p>
+        </div>
+
+        <div class="info-tile reveal reveal-d1">
+          <div class="hub-num">PILLAR 02</div>
+          <h3>Product Quality Shield</h3>
+          <p>Checks retail EAN-13 barcode math, factory lot patterns, cloned hologram QR velocity across cities, wholesale floor prices, and banned cosmetic ingredients.</p>
+        </div>
+
+        <div class="info-tile reveal reveal-d2">
+          <div class="hub-num">PILLAR 03</div>
+          <h3>Clear Color Risk Index</h3>
+          <p>Instead of confusing jargon or long essays, every check returns a calm 5-color likelihood score with 2–3 crisp reasons in English, ChiShona, or IsiNdebele.</p>
+        </div>
+      </div>
+
+      <div class="roadmap-note reveal">
+        <span><strong style="color:var(--text);">Built today:</strong> Conversational Web &amp; Mobile Web App ready to use right now.</span>
+        <span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--accent);">FUTURE ROADMAP: WHATSAPP BOT &amp; ZERO-DATA USSD</span>
+      </div>
+    </section>
+
+    <!-- Who Exornet Seeks to Help -->
+    <section class="section" id="impact" aria-labelledby="whoHeading">
+      <div class="section-head reveal">
+        <div class="eyebrow">WHO IT HELPS</div>
+        <h2 id="whoHeading" class="section-title">Designed for everyday Zimbabwe</h2>
+      </div>
+
+      <div class="who-grid">
+        <div class="info-tile reveal">
+          <div class="hub-num">01 • CITIZENS &amp; FAMILIES</div>
+          <h3>Everyday Consumers</h3>
+          <p>Protects parents, students, and grandparents from losing mobile money to fake promos—and helps households avoid unsafe drinks, creams, and medicines.</p>
+        </div>
+
+        <div class="info-tile reveal reveal-d1">
+          <div class="hub-num">02 • SMALL BUSINESSES</div>
+          <h3>Vendors &amp; Tuck-Shop Owners</h3>
+          <p>Gives informal traders a fast way to verify suspicious Cash-In messages before handing over goods or cash, and spot questionable wholesale stock early.</p>
+        </div>
+
+        <div class="info-tile reveal reveal-d2">
+          <div class="hub-num">03 • LOCAL INDUSTRY</div>
+          <h3>Zimbabwean Brands &amp; Makers</h3>
+          <p>Helps genuine local food, beverage, and cosmetic producers catch counterfeit batches and photocopied stickers hurting their reputation and revenue.</p>
+        </div>
+
+        <div class="info-tile reveal reveal-d3">
+          <div class="hub-num">04 • NATIONAL STANDARDS</div>
+          <h3>Telecom &amp; Quality Ecosystems</h3>
+          <p>Creates structured early-warning signals that complement consumer protection work alongside Econet, CPC, MCAZ, and SAZ.</p>
+        </div>
       </div>
     </section>
 
     <!-- Ordered Team Section -->
     <section class="section" id="team" aria-labelledby="teamHeading">
-      <div class="section-head">
+      <div class="section-head reveal">
         <div class="eyebrow">ABOUT THE TEAM</div>
         <h2 id="teamHeading" class="section-title">Built by four builders</h2>
       </div>
 
       <div class="team-grid">
-        <article class="team-card lead">
+        <article class="team-card lead reveal">
           <div class="avatar">MN</div>
-          <div>
-            <h3 class="team-name">Mphathisi Ndlovu</h3>
-          </div>
+          <div><h3 class="team-name">Mphathisi Ndlovu</h3></div>
           <span class="team-role">Team Leader</span>
         </article>
 
-        <article class="team-card">
+        <article class="team-card reveal reveal-d1">
           <div class="avatar">VM</div>
-          <div>
-            <h3 class="team-name">Vongai Mukwakwambi</h3>
-          </div>
+          <div><h3 class="team-name">Vongai Mukwakwambi</h3></div>
           <span class="team-role">Team Member</span>
         </article>
 
-        <article class="team-card">
+        <article class="team-card reveal reveal-d2">
           <div class="avatar">SK</div>
-          <div>
-            <h3 class="team-name">Siyabonga Khumalo</h3>
-          </div>
+          <div><h3 class="team-name">Siyabonga Khumalo</h3></div>
           <span class="team-role">Team Member</span>
         </article>
 
-        <article class="team-card">
+        <article class="team-card reveal reveal-d3">
           <div class="avatar">DN</div>
-          <div>
-            <h3 class="team-name">Denise Ncube</h3>
-          </div>
+          <div><h3 class="team-name">Denise Ncube</h3></div>
           <span class="team-role">Team Member</span>
         </article>
       </div>
@@ -166,4 +230,3 @@ $skipSplash = isset($_GET['nosplash']);
   <script src="/assets/exornet.js"></script>
 </body>
 </html>
-

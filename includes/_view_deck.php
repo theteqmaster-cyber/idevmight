@@ -73,6 +73,7 @@
 
       <nav class="nav-links" aria-label="Deck Navigation">
         <a href="/demo" class="nav-item">Live Demo</a>
+        <a href="/video" class="nav-item">Video</a>
         <a href="/deck" class="nav-item active">Slide Deck</a>
         <a href="/?nosplash=1#team" class="nav-item">Team</a>
         <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="nav-item">GitHub ↗</a>

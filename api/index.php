@@ -216,6 +216,11 @@ if ($uri === '/demo' || $uri === '/app') {
     exit;
 }
 
+if ($uri === '/video' || $uri === '/video.php' || $uri === '/submission') {
+    require dirname(__DIR__) . '/includes/_view_video.php';
+    exit;
+}
+
 if ($uri === '/deck' || $uri === '/deck.php' || $uri === '/deck.html') {
     require dirname(__DIR__) . '/includes/_view_deck.php';
     exit;

@@ -1,5 +1,5 @@
 /**
- * exornet.js — Clean Theme Toggle & 1.2-Second Decoy Splash Reveal Controller.
+ * exornet.js — Theme Toggle, 1.2s Decoy Reveal, and Subtle Scroll-Reveal Animations.
  */
 (function () {
   const root = document.documentElement;
@@ -30,5 +30,21 @@
     splash.addEventListener('click', dismiss);
     setTimeout(dismiss, 1200);
   }
-})();
 
+  // Subtle IntersectionObserver Scroll Reveal
+  const els = Array.from(document.querySelectorAll('.reveal'));
+  if (!els.length) return;
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+    els.forEach((el) => io.observe(el));
+  } else {
+    els.forEach((el) => el.classList.add('in-view'));
+  }
+})();

@@ -5,7 +5,7 @@
  */
 $uri = rawurldecode((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
 
-if (preg_match('#^/assets/#', $uri)) {
+if (preg_match('#^/(assets|videos)/#', $uri)) {
     $file = __DIR__ . $uri;
     if (is_file($file)) {
         return false;
@@ -14,4 +14,3 @@ if (preg_match('#^/assets/#', $uri)) {
 
 $_SERVER['SCRIPT_NAME'] = '/api/index.php';
 require __DIR__ . '/api/index.php';
-
