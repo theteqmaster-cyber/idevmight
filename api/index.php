@@ -1,14 +1,14 @@
 <?php
 /**
- * api/index.php — Unified Router for EXORNET Public Showcase, Live Demo & Private Team Vault.
+ * api/index.php — Clean Router for EXORNET Web & Mobile Web App.
  *
- * Public Showcase & Demo (Zero-Friction for Judges & Citizens):
- *   /            → 1.2s EXORNET Decoy Reveal → Clean Hub Dashboard (Demo, Deck, GitHub, Team)
- *   /demo        → Clean, Breathable Live Exornet Demo (Scam Shield, Product Shield, *151*9# USSD)
- *   /deck        → Clean 5-Slide Public Finals Pitch Deck
- *   /api/verify/*, /api/ussd, /api/whatsapp, /api/overview (public-safe summary only)
+ * Public Routes:
+ *   /         → 1.2s EXORNET Reveal → Clean Hub (Demo, Deck, GitHub, Team)
+ *   /demo     → Welcome → Username → Choose Mode → Friendly ChatGPT-Style Checker
+ *   /deck     → Clean 5-Slide Public Pitch Deck
+ *   /api/chat → Unified Token-Frugal Conversational Scam & Product Verifier
  *
- * Private Team-Only Routes (Strictly Server-Side Locked behind wish2026):
+ * Private Team Route (Server-Side Locked behind wish2026):
  *   /?teqmaster, /warroom, /api/reset
  */
 
@@ -34,135 +34,168 @@ function exr_json_in(): array {
     return is_array($arr) ? $arr : $_POST;
 }
 
-// ── Public-Safe Demo JSON APIs ────────────────────────────────────────────────────
+// ── Public-Safe Overview ──────────────────────────────────────────────────────────
 if ($uri === '/api/overview') {
-    $products = $pdo->query("SELECT barcode, name, brand, manufacturer, category, batch_example, min_genuine_usd FROM products ORDER BY brand ASC")->fetchAll();
+    $products = $pdo->query("SELECT barcode, name, brand, category, batch_example, min_genuine_usd FROM products ORDER BY brand ASC")->fetchAll();
     $apiKey = exr_env('CAIMEX_API_KEY', '');
     exr_json_out([
         'ok' => true,
-        'caimex_mode' => ($apiKey !== '' && $apiKey !== 'your_caimex_api_key_here') ? 'CAIMEx Live' : 'Hybrid Edge',
+        'caimex_mode' => ($apiKey !== '' && $apiKey !== 'your_caimex_api_key_here') ? 'CAIMEx Ready' : 'Fast Edge Check',
         'registered_products' => $products,
     ]);
 }
 
+// ── Unified Conversational Endpoint (Zero-Burn Deterministic + Cached CAIMEx) ─────
+if ($uri === '/api/chat' && $meth === 'POST') {
+    $in       = exr_json_in();
+    $mode     = (($in['mode'] ?? 'scam') === 'product') ? 'product' : 'scam';
+    $rawText  = trim((string)($in['message'] ?? ''));
+    $hasImage = !empty($in['has_image']);
+    $imgName  = trim((string)($in['image_name'] ?? ''));
+    $userName = substr(trim((string)($in['username'] ?? '')), 0, 28);
+
+    // Handle image-only upload gracefully without burning tokens
+    if ($rawText === '' && $hasImage) {
+        if ($mode === 'scam') {
+            $hint = $imgName !== '' ? "Got your screenshot ({$imgName})." : 'Got your screenshot.';
+            exr_json_out([
+                'ok' => true,
+                'mode' => 'scam',
+                'needs_detail' => true,
+                'index' => ['score' => 45, 'level' => 3, 'color' => 'amber', 'label' => 'Uncertain — Need Text', 'short' => 'Add the sender number or message text for a full score.'],
+                'signals' => [
+                    $hint,
+                    'Paste the sender number (e.g. +263... or 151) or any link shown in the image.',
+                ],
+                'privacy_redactions' => 0,
+                'guidance' => [
+                    'en' => 'Share the sender or a line from the screenshot and I will score it immediately.',
+                    'sn' => 'Nyora nhamba yakatumira kana mutsetse kubva pascreenshot ndikubatsire nekukasika.',
+                    'nd' => 'Faka inombolo ethumeleyo kumbe umzila osesithombeni ukuze ngihlole masinya.',
+                ],
+                'meta' => 'Exornet Fast Check • 0 tokens',
+            ]);
+        }
+        $hint = $imgName !== '' ? "Got your product photo ({$imgName})." : 'Got your product photo.';
+        exr_json_out([
+            'ok' => true,
+            'mode' => 'product',
+            'needs_detail' => true,
+            'index' => ['score' => 42, 'level' => 3, 'color' => 'amber', 'label' => 'Uncertain — Need Code', 'short' => 'Add the barcode, batch code, or price for an exact check.'],
+            'signals' => [
+                $hint,
+                'Type the barcode digits, batch code (e.g. MZ26-1104A), or price you paid.',
+            ],
+            'privacy_redactions' => 0,
+            'guidance' => [
+                'en' => 'Send the barcode, batch code, or product name shown on the label to complete the check.',
+                'sn' => 'Tumira barcode, batch code, kana zita rechigadzirwa riri pabhodhoro tizviongorore.',
+                'nd' => 'Thumela i-barcode, i-batch code, kumbe igama lempahla ukuze siqinisekise.',
+            ],
+            'meta' => 'Exornet Fast Check • 0 tokens',
+        ]);
+    }
+
+    if ($rawText === '') {
+        exr_json_out(['ok' => false, 'error' => 'Please enter a message or attach an image.'], 400);
+    }
+
+    if ($mode === 'scam') {
+        $pii    = exr_scrub_pii($rawText);
+        $parsed = exr_parse_scam_chat($pii['scrubbed_text']);
+        $gate1  = exr_analyze_scam($pdo, $parsed['message'], $parsed['sender']);
+        $index  = exr_index_band('scam', (int)$gate1['risk_score']);
+        $ai     = exr_caimex_call($pdo, 'scam', $pii['scrubbed_text'], $gate1);
+
+        $signals = array_slice($gate1['reasons'], 0, 3);
+        if ($hasImage) {
+            array_unshift($signals, 'Screenshot received alongside your message text.');
+            $signals = array_slice($signals, 0, 3);
+        }
+
+        $pdo->prepare("INSERT INTO verification_logs (check_kind,channel,subject,verdict,risk_score,location,created_at) VALUES ('scam','web',?,?,?,'Web Chat',?)")
+            ->execute([substr($parsed['sender'] ?: $pii['scrubbed_text'], 0, 80), $index['label'], $index['score'], gmdate('Y-m-d\TH:i:s\Z')]);
+
+        exr_json_out([
+            'ok' => true,
+            'mode' => 'scam',
+            'index' => $index,
+            'signals' => $signals,
+            'privacy_redactions' => (int)$pii['redactions_applied'],
+            'guidance' => [
+                'en' => $ai['guidance_en'] ?? $index['short'],
+                'sn' => $ai['guidance_sn'] ?? $index['short'],
+                'nd' => $ai['guidance_nd'] ?? $index['short'],
+            ],
+            'safe_action' => $ai['safe_action'] ?? '',
+            'meta' => ($ai['engine_mode'] ?? 'Exornet Fast Check') . ' • ' . ($ai['latency_ms'] ?? 5) . 'ms',
+        ]);
+    }
+
+    // Product conversational check
+    $parsed = exr_parse_product_chat($rawText);
+    $gate1  = exr_analyze_product($pdo, $parsed);
+
+    // If user typed something completely unrecognized with no barcode/batch/serial/brand/red-flag
+    if ($gate1['risk_score'] === 0 && empty($gate1['matched_product']) && $parsed['barcode'] === '' && $parsed['batch_code'] === '' && $parsed['serial_code'] === '') {
+        $gate1['risk_score'] = 44;
+        $gate1['reasons'] = [
+            'No barcode, batch code, or registered product matched yet.',
+            'Try adding the 13-digit barcode, lot code (e.g. MZ26-1104A), or price paid.',
+        ];
+    }
+
+    $index = exr_index_band('product', (int)$gate1['risk_score']);
+    $label = $gate1['matched_product']['name'] ?? substr($rawText, 0, 48);
+    $ai    = exr_caimex_call($pdo, 'product', $label, $gate1);
+
+    $signals = array_slice($gate1['reasons'], 0, 3);
+    if ($hasImage) {
+        array_unshift($signals, 'Product image attached and logged with your details.');
+        $signals = array_slice($signals, 0, 3);
+    }
+
+    $pdo->prepare("INSERT INTO verification_logs (check_kind,channel,subject,verdict,risk_score,location,created_at) VALUES ('product','web',?,?,?,'Web Chat',?)")
+        ->execute([substr($label, 0, 80), $index['label'], $index['score'], gmdate('Y-m-d\TH:i:s\Z')]);
+
+    exr_json_out([
+        'ok' => true,
+        'mode' => 'product',
+        'product_label' => $label,
+        'index' => $index,
+        'signals' => $signals,
+        'privacy_redactions' => 0,
+        'scan_velocity' => $gate1['scan_velocity'],
+        'guidance' => [
+            'en' => $ai['guidance_en'] ?? $index['short'],
+            'sn' => $ai['guidance_sn'] ?? $index['short'],
+            'nd' => $ai['guidance_nd'] ?? $index['short'],
+        ],
+        'safe_action' => $ai['safe_action'] ?? '',
+        'meta' => ($ai['engine_mode'] ?? 'Exornet Fast Check') . ' • ' . ($ai['latency_ms'] ?? 5) . 'ms',
+    ]);
+}
+
+// ── Direct REST Endpoints (Kept clean for API inspection) ─────────────────────────
 if ($uri === '/api/verify/scam' && $meth === 'POST') {
-    $in  = exr_json_in();
-    $msg = (string)($in['message'] ?? '');
-    $snd = (string)($in['sender'] ?? '');
-    $loc = trim((string)($in['location'] ?? 'Harare')) ?: 'Harare';
-
-    $pii   = exr_scrub_pii($msg);
-    $gate1 = exr_analyze_scam($pdo, $pii['scrubbed_text'], $snd);
+    $in    = exr_json_in();
+    $pii   = exr_scrub_pii((string)($in['message'] ?? ''));
+    $gate1 = exr_analyze_scam($pdo, $pii['scrubbed_text'], (string)($in['sender'] ?? ''));
+    $index = exr_index_band('scam', (int)$gate1['risk_score']);
     $ai    = exr_caimex_call($pdo, 'scam', $pii['scrubbed_text'], $gate1);
-
-    $pdo->prepare("INSERT INTO verification_logs (check_kind,channel,subject,verdict,risk_score,location,created_at) VALUES ('scam','web',?,?,?,?,?)")
-        ->execute([substr($snd ?: $pii['scrubbed_text'], 0, 90), $gate1['verdict'], $gate1['risk_score'], $loc, gmdate('Y-m-d\TH:i:s\Z')]);
-
-    exr_json_out(['ok' => true, 'privacy' => $pii, 'gate1' => $gate1, 'caimex' => $ai]);
+    exr_json_out(['ok' => true, 'privacy' => $pii, 'index' => $index, 'gate1' => $gate1, 'caimex' => $ai]);
 }
 
 if ($uri === '/api/verify/product' && $meth === 'POST') {
     $in    = exr_json_in();
     $gate1 = exr_analyze_product($pdo, $in);
-    $label = $gate1['matched_product']['name'] ?? (trim((string)($in['product_name'] ?? '')) ?: (trim((string)($in['batch_code'] ?? '')) ?: (trim((string)($in['serial_code'] ?? '')) ?: 'Consumer Item')));
+    $index = exr_index_band('product', (int)$gate1['risk_score']);
+    $label = $gate1['matched_product']['name'] ?? 'Consumer Item';
     $ai    = exr_caimex_call($pdo, 'product', $label, $gate1);
-    $loc   = trim((string)($in['location'] ?? 'Harare')) ?: 'Harare';
-
-    $pdo->prepare("INSERT INTO verification_logs (check_kind,channel,subject,verdict,risk_score,location,created_at) VALUES ('product','web',?,?,?,?,?)")
-        ->execute([substr($label, 0, 90), $gate1['verdict'], $gate1['risk_score'], $loc, gmdate('Y-m-d\TH:i:s\Z')]);
-
-    exr_json_out(['ok' => true, 'product_label' => $label, 'gate1' => $gate1, 'caimex' => $ai]);
+    exr_json_out(['ok' => true, 'product_label' => $label, 'index' => $index, 'gate1' => $gate1, 'caimex' => $ai]);
 }
 
-if ($uri === '/api/ussd' && $meth === 'POST') {
-    $in  = exr_json_in();
-    $sid = substr(trim((string)($in['session_id'] ?? 'demo_phone')), 0, 64);
-    $inp = trim((string)($in['input'] ?? '*151*9#'));
-
-    if (in_array($inp, ['', '*151*9#', '*789#', '0', '00'], true)) {
-        $pdo->prepare("INSERT INTO ussd_sessions VALUES (?,'MAIN','',?) ON CONFLICT(session_id) DO UPDATE SET stage='MAIN',extra='',updated_at=excluded.updated_at")
-            ->execute([$sid, time()]);
-        exr_json_out([
-            'type' => 'CON',
-            'screen' => "CON Welcome to EXORNET Zimbabwe\n(Zero-Data Consumer Shield)\n1. Check Scam Number / Link\n2. Verify Barcode or Batch\n3. Check Hologram Serial",
-        ]);
-    }
-
-    $st = $pdo->prepare("SELECT stage, extra FROM ussd_sessions WHERE session_id=? LIMIT 1");
-    $st->execute([$sid]);
-    $sess  = $st->fetch() ?: ['stage' => 'MAIN', 'extra' => ''];
-    $stage = $sess['stage'];
-
-    $setStage = function (string $nextStage, string $extra = '') use ($pdo, $sid) {
-        $pdo->prepare("INSERT INTO ussd_sessions VALUES (?,?,?,?) ON CONFLICT(session_id) DO UPDATE SET stage=excluded.stage,extra=excluded.extra,updated_at=excluded.updated_at")
-            ->execute([$sid, $nextStage, $extra, time()]);
-    };
-    $clearStage = fn() => $pdo->prepare("DELETE FROM ussd_sessions WHERE session_id=?")->execute([$sid]);
-
-    if ($stage === 'MAIN') {
-        if ($inp === '1') { $setStage('ASK_SCAM'); exr_json_out(['type' => 'CON', 'screen' => "CON Enter suspicious +263 number, domain, or SMS:\n(0 for Main Menu)"]); }
-        if ($inp === '2') { $setStage('ASK_PROD'); exr_json_out(['type' => 'CON', 'screen' => "CON Enter 13-digit Barcode OR Batch Code (e.g. MZ26-1104A or MZ-FAKE-882):"]); }
-        if ($inp === '3') { $setStage('ASK_SERIAL'); exr_json_out(['type' => 'CON', 'screen' => "CON Enter Hologram Serial (e.g. EXR-MZ-100201 or EXR-MZ-998877):"]); }
-        exr_json_out(['type' => 'CON', 'screen' => 'CON Invalid choice. Reply 1, 2, or 3 (0 to reset).']);
-    }
-
-    if ($stage === 'ASK_SCAM') {
-        $clearStage();
-        $isNum = (bool)preg_match('/^(?:\+?263|07)\d+$/', preg_replace('/\s+/', '', $inp));
-        $g1 = exr_analyze_scam($pdo, $isNum ? '' : $inp, $isNum ? $inp : '');
-        $r0 = substr($g1['reasons'][0] ?? '', 0, 140);
-        exr_json_out(['type' => 'END', 'screen' => "END EXORNET VERDICT: {$g1['verdict']}\nRisk: {$g1['risk_score']}/99\n{$r0}\nNever share your EcoCash PIN."]);
-    }
-
-    if ($stage === 'ASK_PROD') {
-        $clearStage();
-        $isBc = ctype_digit($inp) && strlen($inp) >= 8;
-        $g1 = exr_analyze_product($pdo, $isBc ? ['barcode' => $inp] : ['batch_code' => $inp]);
-        $r0 = substr($g1['reasons'][0] ?? '', 0, 145);
-        exr_json_out(['type' => 'END', 'screen' => "END EXORNET QUALITY CHECK:\n{$g1['verdict']} (Risk {$g1['risk_score']}/99)\n{$r0}"]);
-    }
-
-    $clearStage();
-    $g1 = exr_analyze_product($pdo, ['serial_code' => $inp, 'location' => 'USSD Check']);
-    $r0 = substr($g1['reasons'][0] ?? '', 0, 150);
-    exr_json_out(['type' => 'END', 'screen' => "END EXORNET SERIAL CHECK:\n{$g1['verdict']}\n{$r0}"]);
-}
-
-if ($uri === '/api/whatsapp' && $meth === 'POST') {
-    $in   = exr_json_in();
-    $txt  = trim((string)($in['message'] ?? ''));
-    $lang = in_array($in['lang'] ?? 'en', ['en','sn','nd'], true) ? $in['lang'] : 'en';
-    $digits = preg_replace('/\D/', '', $txt);
-    $isProd = (in_array(strlen($digits), [8,12,13], true) && strlen($txt) <= 18)
-           || preg_match('/^(?:MZ|DLT-|NV-|PFK-|THZ-|MCP-|CC-|GLOW-|EXR-)/i', $txt)
-           || preg_match('/\b(mazoe|nivea|lotion|cream|batch|barcode|coca-cola|mcaz)\b/i', $txt);
-
-    if ($isProd) {
-        $isSer = stripos($txt, 'EXR-') === 0;
-        $isBc  = in_array(strlen($digits), [8,12,13], true) && strlen($txt) <= 18;
-        $g1 = exr_analyze_product($pdo, [
-            'barcode' => $isBc ? $digits : '',
-            'batch_code' => (!$isBc && !$isSer && strlen($txt) <= 20) ? $txt : '',
-            'serial_code' => $isSer ? $txt : '',
-            'product_name' => strlen($txt) > 20 ? $txt : '',
-            'notes' => $txt,
-            'location' => 'WhatsApp +263',
-        ]);
-        $ai = exr_caimex_call($pdo, 'product', substr($txt, 0, 50), $g1);
-        $gTxt = $ai['guidance_' . $lang] ?? $ai['guidance_en'];
-        $reply = "EXORNET QUALITY SHIELD\nVerdict: {$g1['badge']}\nRisk: {$g1['risk_score']}/99\n\n{$gTxt}";
-        exr_json_out(['ok' => true, 'mode' => 'product', 'risk_score' => $g1['risk_score'], 'reply' => $reply]);
-    }
-
-    $pii = exr_scrub_pii($txt);
-    $g1  = exr_analyze_scam($pdo, $pii['scrubbed_text'], '');
-    $ai  = exr_caimex_call($pdo, 'scam', $pii['scrubbed_text'], $g1);
-    $gTxt = $ai['guidance_' . $lang] ?? $ai['guidance_en'];
-    $reply = "EXORNET SCAM SHIELD\nVerdict: {$g1['badge']}\nRisk: {$g1['risk_score']}/99\n\n{$gTxt}";
-    exr_json_out(['ok' => true, 'mode' => 'scam', 'risk_score' => $g1['risk_score'], 'reply' => $reply]);
-}
-
-// ── Private Server-Side Protected Routes (wish2026) ───────────────────────────────
+// ── Private Server-Side Team Vault (wish2026) ─────────────────────────────────────
 if ($uri === '/api/reset' && $meth === 'POST') {
     exr_require_private_auth($unlockError, true);
     exr_json_out(exr_reset_and_seed($pdo));
@@ -175,7 +208,7 @@ if (isset($_GET['teqmaster']) || $uri === '/warroom' || $uri === '/warroom.php' 
     exit;
 }
 
-// ── Clean Public Showcase Views ───────────────────────────────────────────────────
+// ── Clean Public Views ────────────────────────────────────────────────────────────
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
 if ($uri === '/demo' || $uri === '/app') {

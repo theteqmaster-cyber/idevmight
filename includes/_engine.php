@@ -182,6 +182,11 @@ function exr_get_db(): PDO {
             k TEXT PRIMARY KEY,
             v INTEGER NOT NULL DEFAULT 0
         );
+        CREATE TABLE IF NOT EXISTS ai_cache (
+            cache_key TEXT PRIMARY KEY,
+            payload_json TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
     ");
 
     $cnt = (int)$pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
@@ -545,11 +550,82 @@ function exr_analyze_product(PDO $pdo, array $in): array {
     ];
 }
 
-// ── Gate 2: Sovereign Cassava AI CAIMEx OpenAI-Compatible Router + HICC Failsafe ──
+// ── 5-Band Color-Coded Likelihood / Risk Index (Never blunt "Scam / Not Scam") ────
+function exr_index_band(string $kind, int $score): array {
+    $s = max(0, min(99, $score));
+    if ($kind === 'scam') {
+        if ($s >= 80) return ['score' => $s, 'level' => 5, 'color' => 'rose',   'label' => 'Highly Likely Scam',      'short' => 'Strong warning signs detected.'];
+        if ($s >= 60) return ['score' => $s, 'level' => 4, 'color' => 'orange', 'label' => 'Might Be a Scam',         'short' => 'Several suspicious indicators found.'];
+        if ($s >= 40) return ['score' => $s, 'level' => 3, 'color' => 'amber',  'label' => 'Uncertain — Double Check','short' => 'Verify independently before acting.'];
+        if ($s >= 20) return ['score' => $s, 'level' => 2, 'color' => 'teal',   'label' => 'Low Likelihood',          'short' => 'Minor signals only; stay alert.'];
+        return              ['score' => $s, 'level' => 1, 'color' => 'emerald','label' => 'Not Likely a Scam',       'short' => 'Looks consistent with normal messages.'];
+    }
+    if ($s >= 80) return ['score' => $s, 'level' => 5, 'color' => 'rose',   'label' => 'High Counterfeit Risk',   'short' => 'Strong counterfeit or safety alerts.'];
+    if ($s >= 60) return ['score' => $s, 'level' => 4, 'color' => 'orange', 'label' => 'Might Be Counterfeit',    'short' => 'Multiple authenticity red flags.'];
+    if ($s >= 40) return ['score' => $s, 'level' => 3, 'color' => 'amber',  'label' => 'Uncertain — Check Seal',  'short' => 'Some details could not be confirmed.'];
+    if ($s >= 20) return ['score' => $s, 'level' => 2, 'color' => 'teal',   'label' => 'Mostly Consistent',       'short' => 'Looks mostly fine; check packaging.'];
+    return              ['score' => $s, 'level' => 1, 'color' => 'emerald','label' => 'Likely Genuine',          'short' => 'Matches registered product checks.'];
+}
+
+// ── Natural Chat Text Parser (Extracts Sender, Barcode, Batch, Serial & Price) ────
+function exr_parse_scam_chat(string $text, string $explicitSender = ''): array {
+    $sender = trim($explicitSender);
+    if ($sender === '') {
+        if (preg_match('/(?:from|sender)\s*[:\-]?\s*(\+?263\d{9}|07\d{8}|151|114|111|econet|ecocash)\b/i', $text, $m)) {
+            $sender = $m[1];
+        } elseif (preg_match('/(\+263\s?7\d[\s\-]?\d{3}[\s\-]?\d{4}|\b07[1378]\d{7}\b)/', $text, $m)) {
+            $sender = preg_replace('/[\s\-]+/', '', $m[1]);
+        } elseif (preg_match('/\b(151|114|111)\b/', $text, $m) && preg_match('/\b(ecocash|econet|paid|txn\s*id)\b/i', $text)) {
+            $sender = $m[1];
+        }
+    }
+    return ['sender' => $sender, 'message' => $text];
+}
+
+function exr_parse_product_chat(string $text): array {
+    $bc = '';
+    if (preg_match('/\b(\d{13}|\d{12}|\d{8})\b/', $text, $m)) {
+        $bc = $m[1];
+    }
+    $serial = '';
+    if (preg_match('/\b(EXR-[A-Z0-9\-]{4,})\b/i', $text, $m)) {
+        $serial = strtoupper($m[1]);
+    }
+    $batch = '';
+    if (preg_match('/\b((?:MZ|DLT|NV|PFK|THZ|MCP|CC|GLOW)[A-Z0-9]*-[A-Z0-9\-]+)\b/i', $text, $m)) {
+        $batch = strtoupper($m[1]);
+    }
+    $price = '';
+    if (preg_match('/(?:\$|USD\s*)(\d+(?:\.\d{1,2})?)/i', $text, $m)) {
+        $price = $m[1];
+    }
+    $cat = 'beverage';
+    if (preg_match('/\b(cream|lotion|nivea|bleach|hydroquinone|mercury|cosmetic|skin)\b/i', $text)) $cat = 'cosmetic';
+    elseif (preg_match('/\b(paracetamol|tablet|medicine|pill|syrup|pharmacy|natpharm)\b/i', $text)) $cat = 'medicine';
+    elseif (preg_match('/\b(sugar|huletts|oil|flour|rice)\b/i', $text)) $cat = 'grocery';
+
+    $loc = 'Harare';
+    foreach (['Mbare', 'Chitungwiza', 'Bulawayo', 'Mutare', 'Gweru', 'Masvingo', 'Harare CBD'] as $city) {
+        if (stripos($text, $city) !== false) { $loc = $city; break; }
+    }
+
+    return [
+        'barcode'      => $bc,
+        'batch_code'   => $batch,
+        'serial_code'  => $serial,
+        'product_name' => $text,
+        'price_usd'    => $price,
+        'category'     => $cat,
+        'location'     => $loc,
+        'notes'        => $text,
+    ];
+}
+
+// ── Gate 2: Token-Frugal Sovereign CAIMEx Router (Cached + Instant Failsafe) ──────
 function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1): array {
     $t0 = microtime(true);
     $pdo->exec("INSERT INTO meta_counters (k, v) VALUES ('caimex_calls', 1) ON CONFLICT(k) DO UPDATE SET v = v + 1");
-    $pdo->exec("INSERT INTO meta_counters (k, v) VALUES ('tokens_saved', 195) ON CONFLICT(k) DO UPDATE SET v = v + 195");
+    $pdo->exec("INSERT INTO meta_counters (k, v) VALUES ('tokens_saved', 210) ON CONFLICT(k) DO UPDATE SET v = v + 210");
 
     $baseUrl   = rtrim(exr_env('CAIMEX_BASE_URL', 'https://api.caimex.ai/v1'), '/');
     $apiKey    = exr_env('CAIMEX_API_KEY', '');
@@ -558,14 +634,27 @@ function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1):
 
     $risk  = (int)$gate1['risk_score'];
     $model = ($risk >= 50) ? $deepModel : $fastModel;
+    $cacheKey = hash('sha256', $kind . '|' . $gate1['verdict'] . '|' . implode(',', $gate1['flags']) . '|' . strtolower(substr(trim($subject), 0, 120)));
+
+    // Check SQLite cache first so repeated checks burn 0 tokens
+    $cst = $pdo->prepare("SELECT payload_json FROM ai_cache WHERE cache_key=? LIMIT 1");
+    $cst->execute([$cacheKey]);
+    if ($cachedRow = $cst->fetch()) {
+        $cached = json_decode($cachedRow['payload_json'], true);
+        if (is_array($cached) && !empty($cached['guidance_en'])) {
+            $cached['latency_ms'] = max(2, (int)round((microtime(true) - $t0) * 1000));
+            $cached['cached'] = true;
+            return $cached;
+        }
+    }
 
     if ($apiKey !== '' && $apiKey !== 'your_caimex_api_key_here') {
         $payload = json_encode([
             'model' => $model,
             'temperature' => 0.15,
             'messages' => [
-                ['role' => 'system', 'content' => 'You are Exornet on Cassava AI CAIMEx for Zimbabwe. Respond ONLY with valid minified JSON containing keys: safe_action, guidance_en, guidance_sn (natural ChiShona), guidance_nd (natural IsiNdebele). Keep each value concise (1-2 clear sentences).'],
-                ['role' => 'user', 'content' => "Kind={$kind}; Verdict={$gate1['verdict']} ({$risk}/99); Flags=" . implode(',', $gate1['flags']) . "; Input=" . substr($subject, 0, 340)],
+                ['role' => 'system', 'content' => 'You are Exornet for Zimbabwe. Output minified JSON ONLY with keys: safe_action, guidance_en, guidance_sn (short ChiShona), guidance_nd (short IsiNdebele). Max 18 words per value. Never say absolute scam/real; use likelihood tone.'],
+                ['role' => 'user', 'content' => "Kind={$kind}; Risk={$risk}/99; Flags=" . implode(',', $gate1['flags']) . "; Input=" . substr($subject, 0, 220)],
             ],
         ]);
         $endpoint = $baseUrl . '/chat/completions';
@@ -609,9 +698,11 @@ function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1):
                 $content = json_decode($jm[0], true);
             }
             if (is_array($content) && !empty($content['guidance_en'])) {
-                $content['engine_mode'] = 'CAIMEx Live API';
+                $content['engine_mode'] = 'CAIMEx Live';
                 $content['model_used']  = $decoded['model'] ?? $model;
                 $content['latency_ms']  = max(5, (int)round((microtime(true) - $t0) * 1000));
+                $pdo->prepare("INSERT OR REPLACE INTO ai_cache VALUES (?,?,?)")
+                    ->execute([$cacheKey, json_encode($content, JSON_UNESCAPED_UNICODE), time()]);
                 return $content;
             }
         }
@@ -619,68 +710,67 @@ function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1):
 
     $ms = max(4, (int)round((microtime(true) - $t0) * 1000));
     if ($kind === 'scam') {
-        if ($gate1['verdict'] === 'HIGH_RISK_SCAM') {
+        if ($risk >= 60) {
             return [
-                'safe_action' => 'Do NOT reply, click links, or enter your PIN. Dial *151# directly to check your real EcoCash balance or report to 0771 222 114.',
-                'guidance_en' => "DANGER ({$risk}/99): Social-engineering wallet trap detected. Never share your EcoCash PIN or OTP, and ignore Cash-In SMSes sent from personal +263 numbers.",
-                'guidance_sn' => "CHENJERO ({$risk}/99): Uyu mupfanha wechikoro chembavha. Usambofa wakapa PIN kana OTP yako, uye usabaye link iyi. Dzvanya *151# wega uone mari chaiyo.",
-                'guidance_nd' => "QAPHELA ({$risk}/99): Lo ngumkhonyovu wokuntshontsha imali. Ungaze wabelana nge-PIN kumbe i-OTP yakho, njalo ungacindezeli link. Hlola imali yakho ngokutshaya *151#.",
-                'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+                'safe_action' => 'Avoid replying or clicking links. Check your real balance directly via *151#.',
+                'guidance_en' => 'Strong signs of a wallet or phishing trap. Keep your EcoCash PIN and OTP private.',
+                'guidance_sn' => 'Zviratidzo zvine simba zvekuti iyi inogona kuva nzira yembavha. Chengetedza PIN yako.',
+                'guidance_nd' => 'Kulezimpawu eziqinileyo zomkhonyovu. Gcina i-PIN le-OTP yakho kuyimfihlo.',
+                'engine_mode' => 'Exornet Fast Check',
                 'model_used'  => $model,
                 'latency_ms'  => $ms,
             ];
         }
-        if ($gate1['verdict'] === 'SUSPICIOUS') {
+        if ($risk >= 25) {
             return [
-                'safe_action' => 'Verify independently by calling Econet (111) or EcoCash (114) before sending any funds.',
-                'guidance_en' => "CAUTION ({$risk}/99): Suspicious traits found. Confirm directly via official shortcodes 111 or 114.",
-                'guidance_sn' => "NGWARIRA ({$risk}/99): Meseji iyi ine zviratidzo zvisingavimbike. Bvunza Econet pa 111 kana EcoCash pa 114 usati watumira mari.",
-                'guidance_nd' => "QAPHELA ({$risk}/99): Umlayezo lo ulokuthile okusolisayo. Qinisekisa ku-Econet (111) kumbe EcoCash (114).",
-                'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+                'safe_action' => 'Double-check directly via official Econet (111) or EcoCash (114) before acting.',
+                'guidance_en' => 'A few signals look unusual. Confirm with the official channel before sending money.',
+                'guidance_sn' => 'Pane zvimwe zvisina kujeka. Bvunza Econet (111) kana EcoCash (114) usati waita chinhu.',
+                'guidance_nd' => 'Kulokuthile okungacacanga. Qinisekisa ku-Econet (111) kumbe EcoCash (114) kuqala.',
+                'engine_mode' => 'Exornet Fast Check',
                 'model_used'  => $model,
                 'latency_ms'  => $ms,
             ];
         }
         return [
-            'safe_action' => 'Message structure is clean, though always keep your EcoCash PIN private.',
-            'guidance_en' => 'CLEAR: Sender and message structure show no known Zimbabwean phishing, USSD debit, or impersonation signatures.',
-            'guidance_sn' => 'ZVAKACHENGETEKA: Hapana zviratidzo zvembavha kana link yenhema yawanikwa mumeseji iyi.',
-            'guidance_nd' => 'KUPHEPHILE: Akukho lutho olusolisayo kumbe link yomkhonyovu etholakeleyo kulomlayezo.',
-            'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+            'safe_action' => 'Looks normal—still never share your EcoCash PIN with anyone.',
+            'guidance_en' => 'No known phishing links, sender spoofing, or PIN-harvesting patterns spotted.',
+            'guidance_sn' => 'Hapana zviratidzo zvembavha kana link yenhema zvaonekwa pameseji iyi.',
+            'guidance_nd' => 'Akukho zimpawu zomkhonyovu kumbe link embi ezibonakeleyo kulomlayezo.',
+            'engine_mode' => 'Exornet Fast Check',
             'model_used'  => $fastModel,
             'latency_ms'  => $ms,
         ];
     }
 
-    // Product guidance
-    if ($gate1['verdict'] === 'COUNTERFEIT_OR_UNSAFE') {
+    if ($risk >= 60) {
         return [
-            'safe_action' => 'Do NOT consume or apply to skin. Preserve packaging/receipt and submit a 1-tap Exornet report to alert CPC, MCAZ, and Brand QA.',
-            'guidance_en' => "COUNTERFEIT / SAFETY ALERT ({$risk}/99): '{$subject}' failed authenticity or safety checks. Do not consume or apply to skin.",
-            'guidance_sn' => "YAMBIRO ({$risk}/99): '{$subject}' ine zviratidzo zvekuti ndeyemanyepo kana kuti ine njodzi kuhutano. Usainwe kana kuizora; mhan'ara paExornet.",
-            'guidance_nd' => "ISIXWAYISO ({$risk}/99): '{$subject}' ikhombisa ukuthi ngeyokuzenzisa kumbe iyingozi empilweni. Ungayinathi kumbe ukuyigcoba.",
-            'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+            'safe_action' => 'Hold off on consuming or applying this item and keep the receipt or packaging.',
+            'guidance_en' => 'Multiple counterfeit or safety warning signs flagged on this item. Avoid using it.',
+            'guidance_sn' => 'Pane zviratidzo zvinoratidza kuti chigadzirwa ichi chinogona kuva chemanyepo kana chine njodzi. Usachishandise.',
+            'guidance_nd' => 'Kulezimpawu ezinengi zokuthi impahla le ingaba ngeyokuzenzisa kumbe iyingozi. Ungayisebenzisi.',
+            'engine_mode' => 'Exornet Fast Check',
             'model_used'  => $model,
             'latency_ms'  => $ms,
         ];
     }
-    if ($gate1['verdict'] === 'UNVERIFIED_CAUTION') {
+    if ($risk >= 25) {
         return [
-            'safe_action' => 'Inspect cap seal and laser batch print carefully; prefer authorised retail outlets.',
-            'guidance_en' => "CAUTION ({$risk}/99): '{$subject}' shows an unregistered SKU, batch mismatch, or below-floor price.",
-            'guidance_sn' => "CHENJERO ({$risk}/99): '{$subject}' haina kunyatsoenderana neregistry yedu. Tarisa chisimbiso chechivharo usati washandisa.",
-            'guidance_nd' => "QAPHELA ({$risk}/99): '{$subject}' ilokungahambelani kuhlu lwethu. Hlola isivalo ungakasebenzisi.",
-            'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+            'safe_action' => 'Inspect the cap seal, print quality, and expiry stamp before using.',
+            'guidance_en' => 'Some details could not be fully matched. Inspect packaging closely and buy from trusted shops.',
+            'guidance_sn' => 'Zvimwe zviratidzo hazvina kunyatsoenderana. Nyatsotarisa chisimbiso usati washandisa.',
+            'guidance_nd' => 'Okunye akuzange kufane ngokugcweleyo. Hlola isivalo kuhle ungakasebenzisi.',
+            'engine_mode' => 'Exornet Fast Check',
             'model_used'  => $model,
             'latency_ms'  => $ms,
         ];
     }
     return [
-        'safe_action' => 'Barcode check digit, factory batch grammar, and unit scan velocity match authentic supply.',
-        'guidance_en' => "VERIFIED AUTHENTIC: '{$subject}' matches registered GS1 barcode math, factory batch structure, and clean scan velocity.",
-        'guidance_sn' => "CHOKWADI CHAKASIMBISWA: '{$subject}' inoenderana nebarcode, batch refekitari, uye haina kutevedzerwa.",
-        'guidance_nd' => "KUQINISEKISIWE: '{$subject}' ihambelana le-barcode kanye le-batch yefekithali eqondileyo.",
-        'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+        'safe_action' => 'Looks consistent—enjoy, and still check that the physical seal is unbroken.',
+        'guidance_en' => 'Barcode math, lot format, and unit checks look consistent with genuine supply.',
+        'guidance_sn' => 'Barcode nebatch code zvinoenderana nemitemo yechigadzirwa chaicho.',
+        'guidance_nd' => 'I-barcode le-batch code kuhambelana lempahla eqondileyo.',
+        'engine_mode' => 'Exornet Fast Check',
         'model_used'  => $fastModel,
         'latency_ms'  => $ms,
     ];

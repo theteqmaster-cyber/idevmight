@@ -31,3 +31,4 @@
     setTimeout(dismiss, 1200);
   }
 })();
+

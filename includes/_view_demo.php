@@ -1,7 +1,7 @@
 <?php
 /**
- * _view_demo.php — Clean, Breathable, High-Impact Live Exornet Demo.
- * Desktop-friendly & Mobile-considerate. Zero clutter.
+ * _view_demo.php — Friendly Welcome → Username → Choose Mode → ChatGPT-Style Exornet App.
+ * Clean, breathable, color-coded likelihood index, image attachment, zero wall-of-text paragraphs.
  */
 ?>
 <!DOCTYPE html>
@@ -9,7 +9,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EXORNET — Live Demo</title>
+  <title>EXORNET — Live App Demo</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,362 +40,324 @@
     </div>
   </header>
 
-  <main class="wrap section" style="padding-top:clamp(2rem,5vw,3.2rem);">
-    <div class="section-head">
-      <div class="eyebrow">INTERACTIVE DEMO • <span id="engineBadge">READY</span></div>
-      <h1 class="section-title" style="font-size:clamp(1.7rem,3.6vw,2.35rem);margin-bottom:0.4rem;">Try Exornet Live</h1>
-      <p style="color:var(--text-2);font-size:0.96rem;max-width:620px;">Pick a sample below or enter your own message, barcode, batch code, or USSD query to see instant verification in English, ChiShona, and IsiNdebele.</p>
-    </div>
+  <main class="wrap">
+    <!-- STAGE 1: WELCOME & OPTIONAL USERNAME -->
+    <section id="stageWelcome" class="demo-stage active">
+      <div class="welcome-wrap">
+        <div class="welcome-card">
+          <img src="/assets/logo.svg" alt="EXORNET" width="52" height="52">
+          <h1>Welcome to EXORNET</h1>
+          <p>Check suspicious messages or verify everyday products in seconds—right here on our web app.</p>
 
-    <div class="seg-tabs" role="tablist">
-      <button type="button" class="seg-btn active" data-pane="scam">01 &nbsp;Scam Shield</button>
-      <button type="button" class="seg-btn" data-pane="product">02 &nbsp;Product Shield</button>
-      <button type="button" class="seg-btn" data-pane="ussd">03 &nbsp;*151*9# USSD &amp; WhatsApp</button>
-    </div>
-
-    <!-- 01: SCAM SHIELD -->
-    <section class="demo-pane active" id="pane-scam">
-      <div class="demo-grid">
-        <div class="card">
-          <h2 class="card-title">Check an SMS, Link, or Caller</h2>
-          <p class="card-sub">Sensitive PINs and IDs are scrubbed on-edge before AI guidance.</p>
-
-          <div class="chips">
-            <button type="button" class="chip" onclick="loadScam(0)">Fake Starlink Promo</button>
-            <button type="button" class="chip" onclick="loadScam(1)">Spoofed $85 Cash-In</button>
-            <button type="button" class="chip" onclick="loadScam(2)">Official 151 Receipt</button>
-          </div>
-
-          <form id="scamForm" onsubmit="verifyScam(event)">
-            <div class="field-group">
-              <label class="field-label" for="scamSender">Sender Number or Shortcode</label>
-              <input id="scamSender" class="field-input" value="+263779401882" placeholder="e.g. +263779401882 or 151">
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="scamMsg">Message Text</label>
-              <textarea id="scamMsg" class="field-textarea" required>MAKOROKOTO! Econet Starlink 100GB Promo for USD $2! Claim before midnight at https://econet-starlink-zw.xyz and confirm your EcoCash PIN: 4829 to activate.</textarea>
-            </div>
-            <button type="submit" class="btn btn-primary" id="scamSubmitBtn" style="width:100%;">Verify Message</button>
+          <form id="welcomeForm" onsubmit="completeWelcome(event)">
+            <label class="field-label" for="nameInput" style="text-align:left;">Your name (optional)</label>
+            <input id="nameInput" class="field-input" maxlength="28" placeholder="e.g. Mphathisi" autocomplete="given-name">
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:0.85rem;">Continue →</button>
           </form>
-        </div>
 
-        <div id="scamVerdict" class="verdict-card">
-          <p style="color:var(--text-2);font-size:0.92rem;">Checking sample message...</p>
+          <button type="button" class="auth-back" style="background:none;border:none;cursor:pointer;" onclick="skipWelcome()">Continue as Guest</button>
         </div>
       </div>
     </section>
 
-    <!-- 02: PRODUCT SHIELD -->
-    <section class="demo-pane" id="pane-product">
-      <div class="demo-grid">
-        <div class="card">
-          <h2 class="card-title">Verify a Drink, Cosmetic, or Medicine</h2>
-          <p class="card-sub">Checks GS1 EAN-13 checksums, factory lot format, cloned QR velocity, and MCAZ safety rules.</p>
+    <!-- STAGE 2: WHAT WOULD YOU LIKE TO DO TODAY? -->
+    <section id="stageChooser" class="demo-stage">
+      <div class="chooser-wrap">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+          <div class="eyebrow">EXORNET ASSISTANT</div>
+          <button type="button" class="chip" style="min-height:32px;font-size:0.74rem;" onclick="showStage('Welcome')">Change name</button>
+        </div>
+        <h1 class="section-title" style="font-size:clamp(1.65rem,4vw,2.35rem);margin-bottom:0.45rem;" id="chooserGreeting">What would you like to do today?</h1>
+        <p style="color:var(--text-2);font-size:0.96rem;">Pick one below to start a quick, guided check.</p>
 
-          <div class="chips">
-            <button type="button" class="chip" onclick="loadProd(0)">Genuine Mazoe 2L</button>
-            <button type="button" class="chip" onclick="loadProd(1)">Counterfeit Mbare Lot</button>
-            <button type="button" class="chip" onclick="loadProd(2)">Cloned QR Sticker</button>
-            <button type="button" class="chip" onclick="loadProd(3)">Toxic MCAZ Cream</button>
-          </div>
-
-          <form id="prodForm" onsubmit="verifyProd(event)">
-            <div class="field-row-2">
-              <div>
-                <label class="field-label" for="prodBc">13-Digit Barcode</label>
-                <input id="prodBc" class="field-input" value="6001106110116" placeholder="6001106110116">
-              </div>
-              <div>
-                <label class="field-label" for="prodBatch">Factory Batch Code</label>
-                <input id="prodBatch" class="field-input" value="MZ-FAKE-882" placeholder="MZ26-1104A">
-              </div>
+        <div class="chooser-grid">
+          <button type="button" class="choice-card" onclick="openChat('scam')">
+            <div class="choice-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
             </div>
+            <div class="choice-title">Verify a Scam / Message</div>
+            <p class="choice-desc">Paste a suspicious EcoCash/Econet SMS, link, or attach a screenshot for an instant risk index.</p>
+          </button>
 
-            <div class="field-row-2">
-              <div>
-                <label class="field-label" for="prodSerial">Hologram Serial (Optional)</label>
-                <input id="prodSerial" class="field-input" placeholder="EXR-MZ-100201">
-              </div>
-              <div>
-                <label class="field-label" for="prodPrice">Price Paid (USD)</label>
-                <input id="prodPrice" type="number" step="0.05" class="field-input" value="1.40" placeholder="2.80">
-              </div>
+          <button type="button" class="choice-card" onclick="openChat('product')">
+            <div class="choice-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
             </div>
-
-            <div class="field-row-2">
-              <div>
-                <label class="field-label" for="prodCat">Category</label>
-                <select id="prodCat" class="field-select">
-                  <option value="beverage">Beverage</option>
-                  <option value="cosmetic">Cosmetic</option>
-                  <option value="medicine">Medicine</option>
-                  <option value="grocery">Grocery</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label" for="prodLoc">Town / Market</label>
-                <input id="prodLoc" class="field-input" value="Mbare Musika, Harare">
-              </div>
-            </div>
-
-            <div class="field-group">
-              <label class="field-label" for="prodNotes">Packaging / Label Notes (Optional)</label>
-              <input id="prodNotes" class="field-input" value="Loose cap glue, bitter saccharin taste" placeholder="Seal condition or ingredients...">
-            </div>
-
-            <button type="submit" class="btn btn-primary" id="prodSubmitBtn" style="width:100%;">Verify Product</button>
-          </form>
+            <div class="choice-title">Verify a Product</div>
+            <p class="choice-desc">Send a barcode, batch code, hologram serial, or product photo to check authenticity and safety.</p>
+          </button>
         </div>
 
-        <div id="prodVerdict" class="verdict-card">
-          <p style="color:var(--text-2);font-size:0.92rem;">Pick a product preset or tap <strong>Verify Product</strong>.</p>
-        </div>
+        <p style="margin-top:1.8rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--text-3);">
+          Built now: Web &amp; Mobile Web App &nbsp;•&nbsp; Future roadmap: WhatsApp Bot &amp; Zero-Data USSD
+        </p>
       </div>
     </section>
 
-    <!-- 03: USSD & WHATSAPP -->
-    <section class="demo-pane" id="pane-ussd">
-      <div class="demo-grid">
-        <div class="card">
-          <h2 class="card-title">Zero-Data <code>*151*9#</code> USSD</h2>
-          <p class="card-sub">Works on basic feature phones nationwide with zero internet data.</p>
-
-          <div class="chips">
-            <button type="button" class="chip" onclick="sendUssd('*151*9#')">Dial *151*9#</button>
-            <button type="button" class="chip" onclick="runUssdFlow(['*151*9#','1','+263779401882'])">Demo: Scam #</button>
-            <button type="button" class="chip" onclick="runUssdFlow(['*151*9#','2','MZ-FAKE-882'])">Demo: Fake Drink</button>
+    <!-- STAGE 3: CHATGPT-LIKE CONVERSATIONAL CHECKER -->
+    <section id="stageChat" class="demo-stage">
+      <div class="chat-shell">
+        <div class="chat-topbar">
+          <div class="chat-mode-tag">
+            <span class="mode-dot"></span>
+            <span id="chatModeLabel">Scam Check</span>
           </div>
-
-          <div id="ussdScreen" class="ussd-lcd">Tap "Dial *151*9#" to begin a live USSD session...</div>
-
-          <form onsubmit="submitUssd(event)" style="display:flex;gap:0.5rem;">
-            <input id="ussdInput" class="field-input" placeholder="Reply 1, 2, 3 or enter code...">
-            <button type="submit" class="btn btn-primary">Send</button>
-          </form>
+          <div class="chat-actions">
+            <button type="button" class="chip" id="switchModeBtn" onclick="toggleMode()">Switch to Product</button>
+            <button type="button" class="chip" onclick="showStage('Chooser')">← Menu</button>
+          </div>
         </div>
 
-        <div class="card">
-          <h2 class="card-title">+263 WhatsApp Shield</h2>
-          <p class="card-sub">Forward any message, barcode, or batch code on a social bundle.</p>
+        <div id="chatStream" class="chat-stream" aria-live="polite"></div>
 
-          <div class="chips">
-            <button type="button" class="chip" onclick="sendWa('MZ-FAKE-882')">MZ-FAKE-882</button>
-            <button type="button" class="chip" onclick="sendWa('EXR-MZ-998877')">EXR-MZ-998877</button>
-            <button type="button" class="chip" onclick="sendWa('Win 100GB Starlink at econet-starlink-zw.xyz send EcoCash PIN')">Scam Forward</button>
-          </div>
+        <div class="composer-dock">
+          <div id="quickPrompts" class="quick-prompts"></div>
 
-          <div id="waLog" class="wa-log">
-            <div class="wa-bubble bot">Welcome to EXORNET WhatsApp Shield. Forward a suspicious message or send any barcode, batch code, or hologram serial.</div>
-          </div>
+          <form class="composer-box" onsubmit="sendMessage(event)">
+            <div id="attachPreview" class="attach-preview">
+              <img id="attachThumb" class="attach-thumb" alt="Attached preview">
+              <div style="flex:1;min-width:0;">
+                <div id="attachName" style="font-size:0.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                <div style="font-size:0.72rem;color:var(--text-3);">Image attached — add a short note or send</div>
+              </div>
+              <button type="button" class="chip" style="min-height:30px;padding:0.2rem 0.55rem;" onclick="clearAttachment()">Remove</button>
+            </div>
 
-          <form onsubmit="submitWa(event)" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-            <select id="waLang" class="field-select" style="width:120px;">
-              <option value="en">English</option>
-              <option value="sn">ChiShona</option>
-              <option value="nd">IsiNdebele</option>
-            </select>
-            <input id="waInput" class="field-input" style="flex:1;min-width:160px;" placeholder="Type message or batch code...">
-            <button type="submit" class="btn btn-primary">Send</button>
+            <div class="composer-row">
+              <input type="file" id="imagePicker" accept="image/*" hidden onchange="onImagePicked(event)">
+              <button type="button" class="attach-btn" onclick="document.getElementById('imagePicker').click()" title="Attach screenshot or product photo" aria-label="Attach image">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </button>
+
+              <textarea id="chatInput" class="composer-input" rows="1" placeholder="Paste a message or attach a screenshot..." onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+
+              <button type="submit" id="sendBtn" class="send-btn" aria-label="Send">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </button>
+            </div>
           </form>
+
+          <div class="composer-hint">Color-coded likelihood index — never share your EcoCash PIN.</div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-row">
-      <span>EXORNET • Zimbabwe • 2026<a href="/?teqmaster" class="secret-dot" aria-label="Team Access">.</a></span>
-      <a href="/deck" style="color:var(--accent);">Next: View Slide Deck →</a>
-    </div>
-  </footer>
-
   <script src="/assets/exornet.js"></script>
   <script>
-    const SCAMS = [
-      { sender: '+263779401882', msg: 'MAKOROKOTO! Econet Starlink 100GB Promo for USD $2! Claim before midnight at https://econet-starlink-zw.xyz and confirm your EcoCash PIN: 4829 to activate.' },
-      { sender: '+263784119023', msg: 'EcoCash Transfer Confirmation: Cash-In from TAWANDA MOYO of USD 85.00. Approval Code MP261204.1102. Sent by mistake wrong number please reverse $80 urgently.' },
-      { sender: '151', msg: 'EcoCash: You have paid USD 6.40 to OK ZIMBABWE FIRST STREET. Txn ID CO261204.1420. Official portal: https://www.ecocash.co.zw' }
+    const SCAM_SAMPLES = [
+      { label: 'Try: Starlink promo SMS', text: 'From +263779401882: MAKOROKOTO! Econet Starlink 100GB for $2 at https://econet-starlink-zw.xyz confirm EcoCash PIN: 4829' },
+      { label: 'Try: Fake $85 Cash-In', text: 'From +263784119023: EcoCash Cash-In of USD 85.00 Approval Code MP261204.1102. Sent by mistake please reverse $80 urgently.' },
+      { label: 'Try: Genuine 151 SMS', text: 'From 151: EcoCash Paid USD 6.40 to OK ZIMBABWE. Official portal https://www.ecocash.co.zw' }
     ];
 
-    const PRODS = [
-      { bc: '6001106110116', batch: 'MZ26-1104A', serial: 'EXR-MZ-100201', price: '3.20', cat: 'beverage', loc: 'OK Fife Ave, Harare', notes: 'Intact factory seal and clear laser batch print' },
-      { bc: '6001106110116', batch: 'MZ-FAKE-882', serial: '', price: '1.40', cat: 'beverage', loc: 'Mbare Musika, Harare', notes: 'Loose cap glue, bitter saccharin taste' },
-      { bc: '6001106110116', batch: 'MZ26-1104A', serial: 'EXR-MZ-998877', price: '2.90', cat: 'beverage', loc: 'Gweru', notes: 'Hologram QR sticker appears photocopied' },
-      { bc: '', batch: 'GLOW-MCAZ-77', serial: '', price: '1.00', cat: 'cosmetic', loc: 'Chitungwiza', notes: 'Cream printing MCAZ Approved sticker with 4% hydroquinone' }
+    const PROD_SAMPLES = [
+      { label: 'Try: Genuine Mazoe 2L', text: 'Mazoe 2L barcode 6001106110116 batch MZ26-1104A serial EXR-MZ-100201 paid $3.20' },
+      { label: 'Try: Fake Mbare lot', text: 'Mazoe 2L 6001106110116 batch MZ-FAKE-882 paid $1.40 at Mbare loose cap saccharin taste' },
+      { label: 'Try: Cloned QR code', text: 'Mazoe bottle hologram serial EXR-MZ-998877 bought in Gweru' },
+      { label: 'Try: MCAZ skin cream', text: 'Skin cream batch GLOW-MCAZ-77 paid $1.00 says MCAZ Approved contains hydroquinone' }
     ];
 
-    let scamState = null, scamLang = 'en';
-    let prodState = null, prodLang = 'en';
-    const ussdSid = 'demo_' + Math.random().toString(36).slice(2, 9);
+    let userName = localStorage.getItem('exornet-username') || '';
+    let activeMode = 'scam';
+    let attachedFile = null;
+    let attachedDataUrl = '';
+    let msgCounter = 0;
+    const msgStore = {};
 
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-    document.querySelectorAll('.seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.demo-pane').forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('pane-' + btn.dataset.pane).classList.add('active');
-        if (btn.dataset.pane === 'product' && !prodState) verifyProd();
+    function showStage(name) {
+      ['Welcome', 'Chooser', 'Chat'].forEach(s => {
+        document.getElementById('stage' + s).classList.toggle('active', s === name);
       });
-    });
-
-    fetch('/api/overview').then(r => r.json()).then(d => {
-      if (d.ok) document.getElementById('engineBadge').textContent = d.caimex_mode.toUpperCase();
-    }).catch(() => {});
-
-    function loadScam(i) {
-      document.getElementById('scamSender').value = SCAMS[i].sender;
-      document.getElementById('scamMsg').value = SCAMS[i].msg;
-      verifyScam();
-    }
-
-    async function verifyScam(e) {
-      if (e) e.preventDefault();
-      const btn = document.getElementById('scamSubmitBtn');
-      btn.textContent = 'Verifying...';
-      try {
-        const res = await fetch('/api/verify/scam', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            sender: document.getElementById('scamSender').value,
-            message: document.getElementById('scamMsg').value
-          })
-        });
-        scamState = await res.json();
-        renderVerdict('scamVerdict', scamState, scamLang, 'scam');
-      } finally {
-        btn.textContent = 'Verify Message';
+      if (name === 'Chooser') {
+        const hi = userName ? `Hi ${userName}, what would you like to do today?` : 'What would you like to do today?';
+        document.getElementById('chooserGreeting').textContent = hi;
+      }
+      if (name === 'Welcome') {
+        document.getElementById('nameInput').value = userName;
       }
     }
 
-    function loadProd(i) {
-      const p = PRODS[i];
-      document.getElementById('prodBc').value = p.bc;
-      document.getElementById('prodBatch').value = p.batch;
-      document.getElementById('prodSerial').value = p.serial;
-      document.getElementById('prodPrice').value = p.price;
-      document.getElementById('prodCat').value = p.cat;
-      document.getElementById('prodLoc').value = p.loc;
-      document.getElementById('prodNotes').value = p.notes;
-      verifyProd();
+    function completeWelcome(e) {
+      e.preventDefault();
+      userName = document.getElementById('nameInput').value.trim();
+      if (userName) localStorage.setItem('exornet-username', userName);
+      else localStorage.removeItem('exornet-username');
+      showStage('Chooser');
     }
 
-    async function verifyProd(e) {
-      if (e) e.preventDefault();
-      const btn = document.getElementById('prodSubmitBtn');
-      btn.textContent = 'Verifying...';
-      try {
-        const res = await fetch('/api/verify/product', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            barcode: document.getElementById('prodBc').value,
-            batch_code: document.getElementById('prodBatch').value,
-            serial_code: document.getElementById('prodSerial').value,
-            price_usd: document.getElementById('prodPrice').value,
-            category: document.getElementById('prodCat').value,
-            location: document.getElementById('prodLoc').value,
-            notes: document.getElementById('prodNotes').value
-          })
-        });
-        prodState = await res.json();
-        renderVerdict('prodVerdict', prodState, prodLang, 'prod');
-      } finally {
-        btn.textContent = 'Verify Product';
-      }
+    function skipWelcome() {
+      userName = '';
+      localStorage.removeItem('exornet-username');
+      showStage('Chooser');
     }
 
-    function setLang(kind, lang) {
-      if (kind === 'scam') { scamLang = lang; renderVerdict('scamVerdict', scamState, scamLang, 'scam'); }
-      else { prodLang = lang; renderVerdict('prodVerdict', prodState, prodLang, 'prod'); }
-    }
+    function openChat(mode) {
+      activeMode = mode;
+      clearAttachment();
+      document.getElementById('chatModeLabel').textContent = mode === 'scam' ? 'Verify a Scam / Message' : 'Verify a Product';
+      document.getElementById('switchModeBtn').textContent = mode === 'scam' ? 'Switch to Product' : 'Switch to Scam';
+      document.getElementById('chatInput').placeholder = mode === 'scam'
+        ? 'Paste a suspicious message or attach a screenshot...'
+        : 'Type a barcode, batch code, serial, or attach a product photo...';
 
-    function renderVerdict(elId, data, lang, kind) {
-      if (!data || !data.ok) return;
-      const g = data.gate1, ai = data.caimex;
-      const hi = g.risk_score >= 60, mid = g.risk_score >= 25 && !hi;
-      const cls = hi ? 'high' : (mid ? 'mid' : 'low');
-      const barCol = hi ? 'var(--rose)' : (mid ? 'var(--amber)' : 'var(--accent)');
-      const box = document.getElementById(elId);
-      box.className = 'verdict-card ' + cls;
+      const stream = document.getElementById('chatStream');
+      stream.innerHTML = '';
+      const who = userName ? `Hi ${esc(userName)}! ` : 'Hi there! ';
+      const intro = mode === 'scam'
+        ? `${who}Paste any suspicious message or attach a screenshot. I will show you a quick color-coded risk index.`
+        : `${who}Share a barcode, batch code, hologram serial, or snap a photo of the drink, cream, or medicine to check it.`;
 
-      let extraNote = '';
-      if (data.privacy && data.privacy.redactions_applied > 0) {
-        extraNote = `<div class="v-privacy">Privacy Shield: ${data.privacy.redactions_applied} sensitive credential(s) scrubbed on-edge before AI.</div>`;
-      } else if (g.scan_velocity) {
-        extraNote = `<div class="v-privacy">Unit Hologram Velocity: ${g.scan_velocity.total_scans} scan(s) across ${g.scan_velocity.distinct_locations} city/cities.</div>`;
-      }
-
-      const guidance = ai['guidance_' + lang] || ai.guidance_en;
-      box.innerHTML = `
-        <div class="v-head">
-          <span class="v-pill">${esc(g.badge)}</span>
-          <span class="v-score">${g.risk_score} / 99</span>
+      stream.insertAdjacentHTML('beforeend', `
+        <div class="msg-row bot">
+          <div class="bot-bubble">${intro}</div>
         </div>
-        <div class="v-meter"><div class="v-meter-fill" style="width:${Math.max(4, g.risk_score)}%;background:${barCol};"></div></div>
-        ${extraNote}
-        <ul class="v-reasons">${g.reasons.slice(0, 3).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-        <div class="lang-box">
-          <div class="lang-tabs">
-            <div class="lang-pills">
-              <button type="button" class="lang-pill ${lang==='en'?'active':''}" onclick="setLang('${kind}','en')">English</button>
-              <button type="button" class="lang-pill ${lang==='sn'?'active':''}" onclick="setLang('${kind}','sn')">ChiShona</button>
-              <button type="button" class="lang-pill ${lang==='nd'?'active':''}" onclick="setLang('${kind}','nd')">IsiNdebele</button>
-            </div>
-            <span class="ai-meta">${esc(ai.engine_mode)} • ${ai.latency_ms}ms</span>
+      `);
+
+      const samples = mode === 'scam' ? SCAM_SAMPLES : PROD_SAMPLES;
+      document.getElementById('quickPrompts').innerHTML = samples.map((s, idx) =>
+        `<button type="button" class="chip" onclick="useSample(${idx})">${esc(s.label)}</button>`
+      ).join('');
+
+      showStage('Chat');
+      document.getElementById('chatInput').focus();
+    }
+
+    function toggleMode() {
+      openChat(activeMode === 'scam' ? 'product' : 'scam');
+    }
+
+    function useSample(idx) {
+      const list = activeMode === 'scam' ? SCAM_SAMPLES : PROD_SAMPLES;
+      document.getElementById('chatInput').value = list[idx].text;
+      sendMessage();
+    }
+
+    function onImagePicked(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      attachedFile = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        attachedDataUrl = reader.result;
+        document.getElementById('attachThumb').src = attachedDataUrl;
+        document.getElementById('attachName').textContent = file.name;
+        document.getElementById('attachPreview').classList.add('show');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAttachment() {
+      attachedFile = null;
+      attachedDataUrl = '';
+      document.getElementById('imagePicker').value = '';
+      document.getElementById('attachPreview').classList.remove('show');
+    }
+
+    function autoGrow(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(130, el.scrollHeight) + 'px';
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function switchCardLang(id, lang) {
+      const rec = msgStore[id];
+      if (!rec) return;
+      rec.lang = lang;
+      const el = document.getElementById('bot-' + id);
+      if (el) el.innerHTML = buildBotCardHtml(id, rec.data, lang);
+    }
+
+    function buildBotCardHtml(id, data, lang) {
+      const idx = data.index;
+      const segs = [1, 2, 3, 4, 5].map(n => `<span class="spec-seg s${n} ${n <= idx.level ? 'lit' : ''}"></span>`).join('');
+      const priv = data.privacy_redactions > 0
+        ? `<div class="v-privacy" style="margin-bottom:0.65rem;">Privacy: ${data.privacy_redactions} sensitive code hidden before checking.</div>`
+        : '';
+      const advice = (data.guidance && data.guidance[lang]) ? data.guidance[lang] : idx.short;
+
+      return `
+        <div class="idx-head">
+          <span class="idx-pill ${esc(idx.color)}">${esc(idx.label)}</span>
+          <span class="idx-num">Index ${idx.score} / 100</span>
+        </div>
+        <div class="spectrum-bar" aria-label="Risk index level ${idx.level} of 5">${segs}</div>
+        ${priv}
+        <ul class="bot-signals">${(data.signals || []).slice(0, 3).map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+        <div class="bot-advice">${esc(advice)}</div>
+        <div class="bot-foot">
+          <div class="lang-pills">
+            <button type="button" class="lang-pill ${lang==='en'?'active':''}" onclick="switchCardLang(${id},'en')">EN</button>
+            <button type="button" class="lang-pill ${lang==='sn'?'active':''}" onclick="switchCardLang(${id},'sn')">Shona</button>
+            <button type="button" class="lang-pill ${lang==='nd'?'active':''}" onclick="switchCardLang(${id},'nd')">Ndebele</button>
           </div>
-          <p class="ai-text">${esc(guidance)}</p>
+          <span class="ai-meta">${esc(data.meta || '')}</span>
         </div>
       `;
     }
 
-    async function sendUssd(inp) {
-      const res = await fetch('/api/ussd', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ session_id: ussdSid, input: inp })
-      });
-      const d = await res.json();
-      document.getElementById('ussdScreen').textContent = d.screen || 'Session ended.';
-    }
+    async function sendMessage(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text && !attachedFile) return;
 
-    async function runUssdFlow(steps) {
-      for (const s of steps) {
-        await sendUssd(s);
-        await new Promise(r => setTimeout(r, 240));
+      const stream = document.getElementById('chatStream');
+      const imgHtml = attachedDataUrl ? `<img src="${attachedDataUrl}" class="user-img-preview" alt="Uploaded attachment">` : '';
+      const txtHtml = text ? esc(text) : `<span style="color:var(--text-2);font-size:0.84rem;">Attached: ${esc(attachedFile.name)}</span>`;
+      stream.insertAdjacentHTML('beforeend', `<div class="msg-row user"><div class="user-bubble">${imgHtml}${txtHtml}</div></div>`);
+
+      const payload = {
+        mode: activeMode,
+        message: text,
+        username: userName,
+        has_image: !!attachedFile,
+        image_name: attachedFile ? attachedFile.name : ''
+      };
+
+      input.value = '';
+      input.style.height = '40px';
+      clearAttachment();
+      document.getElementById('quickPrompts').innerHTML = '';
+
+      const id = ++msgCounter;
+      stream.insertAdjacentHTML('beforeend', `<div class="msg-row bot"><div class="bot-bubble" id="bot-${id}" style="color:var(--text-2);">Checking...</div></div>`);
+      stream.scrollTop = stream.scrollHeight;
+
+      const btn = document.getElementById('sendBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        const card = document.getElementById('bot-' + id);
+        if (data.ok) {
+          msgStore[id] = { data, lang: 'en' };
+          card.style.color = '';
+          card.innerHTML = buildBotCardHtml(id, data, 'en');
+        } else {
+          card.textContent = data.error || 'Could not complete check. Please try again.';
+        }
+      } catch (err) {
+        document.getElementById('bot-' + id).textContent = 'Connection issue. Please try again.';
+      } finally {
+        btn.disabled = false;
+        stream.scrollTop = stream.scrollHeight;
       }
     }
 
-    function submitUssd(e) {
-      e.preventDefault();
-      const inp = document.getElementById('ussdInput');
-      if (!inp.value.trim()) return;
-      sendUssd(inp.value.trim());
-      inp.value = '';
-    }
-
-    async function sendWa(msg) {
-      const log = document.getElementById('waLog');
-      const lang = document.getElementById('waLang').value;
-      log.insertAdjacentHTML('beforeend', `<div class="wa-bubble user">${esc(msg)}</div>`);
-      log.scrollTop = log.scrollHeight;
-      const res = await fetch('/api/whatsapp', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ message: msg, lang })
-      });
-      const d = await res.json();
-      log.insertAdjacentHTML('beforeend', `<div class="wa-bubble bot">${esc(d.reply)}</div>`);
-      log.scrollTop = log.scrollHeight;
-    }
-
-    function submitWa(e) {
-      e.preventDefault();
-      const inp = document.getElementById('waInput');
-      if (!inp.value.trim()) return;
-      sendWa(inp.value.trim());
-      inp.value = '';
-    }
-
-    verifyScam();
+    if (userName) showStage('Chooser');
   </script>
 </body>
 </html>

@@ -117,22 +117,22 @@
     <section class="slide">
       <div class="eyebrow">02 / THE SOLUTION</div>
       <h1 class="slide-h1">One habit for every consumer: <span>Check Exornet.</span></h1>
-      <p class="slide-lead">Instant message verification and product authentication built specifically for Zimbabwe's networks, languages, and retail reality.</p>
+      <p class="slide-lead">A clean, conversational web &amp; mobile web app built today—with an honest roadmap to reach zero-data feature phones next.</p>
       <div class="s-grid-3">
         <div class="s-box">
-          <div class="eyebrow">OMNI-CHANNEL</div>
-          <h3>Web, WhatsApp &amp; <code>*151*9#</code></h3>
-          <p>Accessible on smartphones, WhatsApp social bundles, and zero-data feature phones across urban and rural Zimbabwe.</p>
+          <div class="eyebrow">BUILT TODAY</div>
+          <h3>Conversational Web App</h3>
+          <p>Paste a message, send a product code, or attach a screenshot/photo and get a color-coded likelihood index in seconds.</p>
         </div>
         <div class="s-box">
           <div class="eyebrow">TRILINGUAL</div>
           <h3>English, ChiShona &amp; IsiNdebele</h3>
-          <p>Clear, calm citizen warnings powered by Cassava AI <strong>CAIMEx</strong> so anyone can act safely in their own language.</p>
+          <p>Short, calm guidance powered by deterministic checks and cached Cassava AI <strong>CAIMEx</strong> without burning tokens.</p>
         </div>
         <div class="s-box">
-          <div class="eyebrow">EARLY WARNING</div>
-          <h3>Community-Powered Defense</h3>
-          <p>Verified checks surface emerging scam waves and counterfeit lots early for Econet, trusted local brands, and regulators.</p>
+          <div class="eyebrow">FUTURE ROADMAP</div>
+          <h3>WhatsApp Bot &amp; Zero-Data USSD</h3>
+          <p>Next phase expands the same backend into a +263 WhatsApp bot and a zero-rated USSD menu for rural feature phones.</p>
         </div>
       </div>
     </section>
@@ -166,22 +166,22 @@
     <section class="slide">
       <div class="eyebrow">04 / LIVE PROOF</div>
       <h1 class="slide-h1">Working end-to-end <span>right now</span>.</h1>
-      <p class="slide-lead">Every layer runs live in our interactive demo—no mockups.</p>
+      <p class="slide-lead">Try our live web app immediately—simple chat flow, color-coded likelihood index, zero heavy forms.</p>
       <div class="s-grid-3" style="margin-bottom:1.75rem;">
         <div class="s-box">
           <div class="eyebrow">DEMO 01</div>
-          <h3>Scam &amp; PIN Protection</h3>
-          <p>Redacts leaked EcoCash PINs on-edge and flags phishing links and spoofed senders instantly.</p>
+          <h3>Message &amp; Screenshot Check</h3>
+          <p>Hides sensitive PINs on-edge and scores suspicious EcoCash promos or spoofed senders on a 5-color risk index.</p>
         </div>
         <div class="s-box">
           <div class="eyebrow">DEMO 02</div>
-          <h3>Cloned Hologram Detection</h3>
-          <p>Catches genuine unit QR stickers photocopied across multiple cities plus toxic banned ingredients.</p>
+          <h3>Product &amp; Cloned QR Check</h3>
+          <p>Extracts barcodes, batch codes, prices, and unit serials from natural chat to flag counterfeits and banned chemicals.</p>
         </div>
         <div class="s-box">
           <div class="eyebrow">DEMO 03</div>
-          <h3>Zero-Data <code>*151*9#</code> USSD</h3>
-          <p>Stateful feature-phone menu verifying scam numbers and counterfeit product lots with zero data.</p>
+          <h3>Token-Frugal Trilingual AI</h3>
+          <p>Deterministic math runs first with SQLite caching—giving fast English, ChiShona &amp; IsiNdebele advice without burning tokens.</p>
         </div>
       </div>
       <a href="/demo" class="btn btn-primary">Launch Live Demo →</a>
@@ -272,10 +272,10 @@
     const cv = document.getElementById('flowCanvas');
     const ctx = cv.getContext('2d');
     const pts = [
-      { x: 70,  y: 120, t: 'CITIZEN', s: 'Web / *151*9#' },
+      { x: 70,  y: 120, t: 'CITIZEN', s: 'Web App Chat' },
       { x: 200, y: 120, t: 'GATE 0–1', s: 'Privacy + Math' },
-      { x: 335, y: 120, t: 'CAIMEx', s: 'Trilingual AI' },
-      { x: 455, y: 120, t: 'VERDICT', s: 'Safe Action' }
+      { x: 335, y: 120, t: 'CAIMEx', s: 'Cached AI' },
+      { x: 455, y: 120, t: 'INDEX', s: 'Color Score' }
     ];
     let signals = [];
     function pulse(kind) {

@@ -10,7 +10,7 @@ $skipSplash = isset($_GET['nosplash']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EXORNET — Consumer Trust &amp; Quality Shield for Zimbabwe</title>
-  <meta name="description" content="Verify suspicious EcoCash/Econet messages and authenticate drinks, cosmetics, and medicines in seconds across Web, WhatsApp, and *151*9# USSD.">
+  <meta name="description" content="Verify suspicious EcoCash/Econet messages and authenticate drinks, cosmetics, and medicines in seconds right from our web app.">
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,7 +59,7 @@ $skipSplash = isset($_GET['nosplash']);
       <div class="eyebrow">EXORNET • ZIMBABWE</div>
       <h1 class="hero-h1">Verify before you trust.</h1>
       <p class="hero-lead">
-        Got a suspicious EcoCash or Econet message? Not sure if the drink, lotion, or medicine you bought is genuine? Exornet verifies both in seconds—on Web, WhatsApp, and zero-data <code>*151*9#</code> USSD.
+        Got a suspicious EcoCash or Econet message? Not sure if a drink, lotion, or medicine is genuine? Check both in seconds right from our web app—with WhatsApp and zero-data USSD on our roadmap next.
       </p>
       <div class="cta-row">
         <a href="/demo" class="btn btn-primary">Open Live Demo →</a>
@@ -81,7 +81,7 @@ $skipSplash = isset($_GET['nosplash']);
             <span class="hub-arrow">↗</span>
           </div>
           <h3 class="hub-title">Live Demo</h3>
-          <p class="hub-desc">Test EcoCash scam detection, barcode &amp; cloned hologram verification, trilingual CAIMEx guidance, and the zero-data <code>*151*9#</code> USSD dialer.</p>
+          <p class="hub-desc">Chat with Exornet to check suspicious messages, screenshots, or products with a clear color-coded risk index in English, ChiShona, and IsiNdebele.</p>
         </a>
 
         <a href="/deck" class="hub-card">
@@ -166,3 +166,4 @@ $skipSplash = isset($_GET['nosplash']);
   <script src="/assets/exornet.js"></script>
 </body>
 </html>
+
