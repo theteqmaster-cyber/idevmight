@@ -190,7 +190,7 @@ function exr_get_db(): PDO {
     ");
 
     $cnt = (int)$pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
-    if ($cnt === 0) {
+    if ($cnt < 14) {
         exr_reset_and_seed($pdo);
     }
     return $pdo;
@@ -198,12 +198,20 @@ function exr_get_db(): PDO {
 
 function exr_reset_and_seed(PDO $pdo): array {
     $now = gmdate('Y-m-d\TH:i:s\Z');
-    $bcMazoe  = exr_make_ean13('600110611011');
-    $bcCoke   = exr_make_ean13('544900000099');
-    $bcNivea  = exr_make_ean13('400590088123');
-    $bcPfuko  = exr_make_ean13('600961234001');
-    $bcHulett = exr_make_ean13('600123456002');
-    $bcPara   = exr_make_ean13('890112233445');
+    $bcMazoe   = exr_make_ean13('600110611011');
+    $bcMazoeBb = exr_make_ean13('600110611012');
+    $bcCoke    = exr_make_ean13('544900000099');
+    $bcNivea   = exr_make_ean13('400590088123');
+    $bcVasel   = exr_make_ean13('600108735401');
+    $bcPfuko   = exr_make_ean13('600961234001');
+    $bcHulett  = exr_make_ean13('600123456002');
+    $bcZimGold = exr_make_ean13('600980144201');
+    $bcDlite   = exr_make_ean13('600980155302');
+    $bcGloria  = exr_make_ean13('600960441102');
+    $bcCasc    = exr_make_ean13('600110622014');
+    $bcCerev   = exr_make_ean13('600918800211');
+    $bcPara    = exr_make_ean13('890112233445');
+    $bcAmox    = exr_make_ean13('890112233499');
 
     foreach (['products','recalled_batches','unit_serials','serial_scans','threat_indicators','citizen_reports','verification_logs','ussd_sessions'] as $t) {
         $pdo->exec("DELETE FROM {$t}");
@@ -211,12 +219,20 @@ function exr_reset_and_seed(PDO $pdo): array {
 
     $pStmt = $pdo->prepare("INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?)");
     foreach ([
-        [$bcMazoe,  'Mazoe Orange Crush 2L', 'Mazoe', 'Schweppes Zimbabwe Ltd', 'beverage', '/^MZ26-\d{4}[A-Z]$/', 'MZ26-1104A', 2.80, ''],
-        [$bcCoke,   'Coca-Cola Original Taste 500ml PET', 'Coca-Cola', 'Delta Beverages Zimbabwe', 'beverage', '/^DLT-\d{4}-[A-Z]{3}$/', 'DLT-2611-HRE', 0.50, ''],
-        [$bcNivea,  'Nivea Radiant & Beauty Even Glow 400ml', 'Nivea', 'Beiersdorf Authorised Zim Supply', 'cosmetic', '/^NV-\d{7}$/', 'NV-4418290', 3.80, 'MCAZ-COS-2025-114'],
-        [$bcPfuko,  'Pfuko Udiwo Traditional Maheu 500ml', 'Pfuko', 'Dairibord Zimbabwe', 'beverage', '/^PFK-2026-\d{3}$/', 'PFK-2026-118', 0.55, ''],
-        [$bcHulett, 'Huletts SunSweet Brown Sugar 2kg', 'Huletts', 'Tongaat Hulett Zimbabwe', 'grocery', '/^THZ-26\d{2}-[A-Z]{3}$/', 'THZ-2610-CHR', 2.20, ''],
-        [$bcPara,   'Paracetamol 500mg Blister Pack (20s)', 'NatPharm Essential', 'CAPS / NatPharm Verified', 'medicine', '/^MCP-26-\d{4}$/', 'MCP-26-0912', 0.80, 'MCAZ-MED-8821'],
+        [$bcMazoe,   'Mazoe Orange Crush 2L', 'Mazoe', 'Schweppes Zimbabwe Ltd', 'beverage', '/^MZ26-\d{4}[A-Z]$/', 'MZ26-1104A', 2.80, ''],
+        [$bcMazoeBb, 'Mazoe Blackberry / Raspberry 2L', 'Mazoe Blackberry', 'Schweppes Zimbabwe Ltd', 'beverage', '/^MZ26-\d{4}[A-Z]$/', 'MZ26-1188B', 2.80, ''],
+        [$bcCoke,    'Coca-Cola Original Taste 500ml PET', 'Coca-Cola', 'Delta Beverages Zimbabwe', 'beverage', '/^DLT-\d{4}-[A-Z]{3}$/', 'DLT-2611-HRE', 0.50, ''],
+        [$bcCasc,    'Cascade Dairy Fruit Blend 1L', 'Cascade', 'Schweppes Zimbabwe Ltd', 'beverage', '/^CSC-\d{4}[A-Z]$/', 'CSC-2611A', 1.10, ''],
+        [$bcNivea,   'Nivea Radiant & Beauty Even Glow 400ml', 'Nivea', 'Beiersdorf Authorised Zim Supply', 'cosmetic', '/^NV-\d{7}$/', 'NV-4418290', 3.80, 'MCAZ-COS-2025-114'],
+        [$bcVasel,   'Vaseline Blue Seal Petroleum Jelly 250ml', 'Vaseline', 'Unilever Zimbabwe Supply', 'cosmetic', '/^VSL-\d{5}[A-Z]$/', 'VSL-26411B', 2.00, ''],
+        [$bcPfuko,   'Pfuko Udiwo Traditional Maheu 500ml', 'Pfuko', 'Dairibord Zimbabwe', 'beverage', '/^PFK-2026-\d{3}$/', 'PFK-2026-118', 0.55, ''],
+        [$bcHulett,  'Huletts SunSweet Brown Sugar 2kg', 'Huletts', 'Tongaat Hulett Zimbabwe', 'grocery', '/^THZ-26\d{2}-[A-Z]{3}$/', 'THZ-2610-CHR', 2.20, ''],
+        [$bcZimGold, 'ZimGold Pure Cooking Oil 2L', 'ZimGold', 'Pure Oil Industries Zimbabwe', 'grocery', '/^ZMG-\d{4}[A-Z]$/', 'ZMG-2611A', 3.10, ''],
+        [$bcDlite,   'D\'Lite Pure Vegetable Oil 2L', 'D\'Lite', 'Surface Wilmar Zimbabwe', 'grocery', '/^DLV-\d{4}[A-Z]$/', 'DLV-2611C', 3.00, ''],
+        [$bcGloria,  'Gloria Self-Raising Flour 2kg', 'Gloria', 'National Foods Zimbabwe', 'grocery', '/^NFZ-\d{4}[A-Z]$/', 'NFZ-2610H', 1.90, ''],
+        [$bcCerev,   'Cerevita Instant Cereal 500g', 'Cerevita', 'Nestlé Zimbabwe', 'grocery', '/^CRV-\d{5}$/', 'CRV-26114', 2.60, ''],
+        [$bcPara,    'Paracetamol 500mg Blister Pack (20s)', 'NatPharm Essential', 'CAPS / NatPharm Verified', 'medicine', '/^MCP-26-\d{4}$/', 'MCP-26-0912', 0.80, 'MCAZ-MED-8821'],
+        [$bcAmox,    'Amoxicillin 500mg Capsules (15s)', 'Varichem / NatPharm', 'Varichem Pharmaceuticals Zim', 'medicine', '/^VRC-26-\d{4}$/', 'VRC-26-0418', 1.80, 'MCAZ-MED-4410'],
     ] as $row) { $pStmt->execute($row); }
 
     $rbStmt = $pdo->prepare("INSERT INTO recalled_batches VALUES (?,?,?,?,?,?,?)");
@@ -424,6 +440,123 @@ function exr_analyze_scam(PDO $pdo, string $message, string $sender = ''): array
     ];
 }
 
+// ── OCR Noise Filter (Prevents curved-bottle symbol soup from fooling scoring) ────
+function exr_filter_ocr_text(string $raw): array {
+    $norm = trim((string)preg_replace('/\s+/', ' ', $raw));
+    if ($norm === '') {
+        return ['quality' => 'empty', 'clean_text' => '', 'snippet' => '', 'keywords' => []];
+    }
+
+    // Preserve structured tokens (URLs, barcodes, batch/serial codes, prices)
+    $importantMatches = [];
+    if (preg_match_all('#https?://[^\s<>"\']+|(?:[a-z0-9-]+\.(?:xyz|top|click|site|shop|vip|live|online|co\.zw|com|org|net))|\bEXR-[A-Z0-9\-]{4,}\b|\b(?:MZ|DLT|NV|PFK|THZ|MCP|CC|GLOW|ZMG|VSL|NFZ|CSC)[A-Z0-9]*-[A-Z0-9\-]+\b|\b\d{8,13}\b|\+263\d{9}\b|\b07[1378]\d{7}\b#i', $norm, $im)) {
+        $importantMatches = $im[0];
+    }
+
+    // Evaluate word readability (filter out Tesseract curved-label noise like "| fs ig \ or y fiasli LL | |B 4 bh")
+    $tokens = preg_split('/\s+/', $norm, -1, PREG_SPLIT_NO_EMPTY);
+    $cleanWords = [];
+    $junkCount = 0;
+    $knownWords = [
+        'mazoe','orange','blackberry','raspberry','cream','soda','crush','original','schweppes',
+        'coca','cola','delta','nivea','vaseline','zimgold','dlite','gloria','pfuko','maheu',
+        'huletts','cerevita','cascade','paracetamol','amoxicillin','mcaz','approved','hydroquinone',
+        'mercury','econet','ecocash','fake','free','data','airtime','voucher','invest','investment',
+        'profit','profits','hours','supporters','birthday','register','network','wifi','zig','usd',
+        'zwl','zwd','claim','winner','congratulations','makorokoto','starlink','pin','otp','batch',
+        'exp','expiry','best','before','ingredients','litre','2l','500ml','400ml','2kg'
+    ];
+
+    foreach ($tokens as $tok) {
+        $stripped = trim($tok, "|\\/_~`^[]{}()<>\"'.,:;!?");
+        if ($stripped === '') { $junkCount++; continue; }
+        // Heavy symbol corruption inside token -> noise
+        if (preg_match('/[|\\\[\]{}~`^]/', $tok) && strlen($stripped) <= 4) { $junkCount++; continue; }
+        $low = strtolower($stripped);
+        if (in_array($low, $knownWords, true)) {
+            $cleanWords[] = $stripped;
+            continue;
+        }
+        // Keep structured codes / digits >= 4 / normal English/local words with vowels
+        if (preg_match('/^\d{4,}$/', $stripped) || preg_match('/^[a-z0-9\-]{5,}$/i', $stripped) && preg_match('/\d/', $stripped) && preg_match('/[a-z]/i', $stripped)) {
+            $cleanWords[] = $stripped;
+        } elseif (preg_match('/^[a-z]{3,}$/i', $stripped) && preg_match('/[aeiou]/i', $stripped) && !preg_match('/([a-z])\1\1/i', $stripped)) {
+            $cleanWords[] = $stripped;
+        } else {
+            $junkCount++;
+        }
+    }
+
+    $total = max(1, count($tokens));
+    $cleanRatio = count($cleanWords) / $total;
+    $hasImportant = !empty($importantMatches);
+    $knownHits = array_values(array_unique(array_filter(array_map('strtolower', $cleanWords), fn($w) => in_array($w, $knownWords, true))));
+
+    if ($hasImportant || ($cleanRatio >= 0.48 && count($cleanWords) >= 4) || count($knownHits) >= 3) {
+        $quality = 'high';
+        $cleanText = implode(' ', array_unique(array_merge($importantMatches, $cleanWords)));
+        $snippet = substr($norm, 0, 78);
+    } elseif (!empty($knownHits)) {
+        $quality = 'low';
+        $cleanText = implode(' ', $knownHits);
+        $snippet = 'Detected label words: ' . implode(', ', array_slice($knownHits, 0, 5));
+    } else {
+        $quality = 'noise';
+        $cleanText = '';
+        $snippet = '';
+    }
+
+    return [
+        'quality' => $quality,
+        'clean_text' => $cleanText,
+        'snippet' => $snippet,
+        'keywords' => $knownHits,
+    ];
+}
+
+// ── Brand-Specific Zimbabwe Visual Authenticity Checkpoints ───────────────────────
+function exr_product_visual_guide(string $brand, bool $isComparison = false): array {
+    $b = strtolower(trim($brand));
+    if (strpos($b, 'mazoe') !== false) {
+        return [
+            'checkpoint' => $isComparison
+                ? 'Compare the top band of both labels: genuine Schweppes Mazoe 2L carries a crisp green "Original" top banner, sharp red Mazoe emblem, unbroken neck tamper-ring, and a laser-etched shoulder batch code (e.g. MZ26-1104A). Missing or dull "Original" headers are a major fake red flag.'
+                : 'Check 4 genuine Mazoe marks: 1) Crisp green "Original" top label band, 2) unbroken factory tamper-ring cap, 3) laser-etched neck/shoulder batch code (e.g. MZ26-1104A), and 4) realistic retail price ($2.80–$3.50).',
+            'quick_actions' => $isComparison
+                ? ['One label missing "Original" / looks different', 'Paid under $2.20 each', 'Loose cap or odd smell/taste', 'Upload back barcode / batch photo']
+                : ['Paid under $2.20 (tuck-shop)', 'Loose cap or blurry label', 'Sealed cap & paid ~$3.20 at supermarket', 'Upload back barcode / batch photo'],
+        ];
+    }
+    if (strpos($b, 'coca') !== false || strpos($b, 'coke') !== false) {
+        return [
+            'checkpoint' => 'Check Delta Beverages laser-etched neck batch (e.g. DLT-2611-HRE), tight factory break-ring cap, crisp print alignment, and firm carbonation.',
+            'quick_actions' => ['Flat fizz or loose cap', 'Blurry label / no batch stamp', 'Sealed & normal retail price', 'Upload back barcode / batch photo'],
+        ];
+    }
+    if (strpos($b, 'nivea') !== false || strpos($b, 'vaseline') !== false) {
+        return [
+            'checkpoint' => 'Check embossed logo molding, sharp back-label lot code (e.g. NV-4418290), and avoid jars with fake "MCAZ Approved" stickers or harsh chemical/bleaching odor.',
+            'quick_actions' => ['Says "MCAZ Approved" or smells harsh', 'Paid well below normal price', 'Embossed & normal retail store', 'Upload back barcode / batch photo'],
+        ];
+    }
+    if (strpos($b, 'zimgold') !== false || strpos($b, 'lite') !== false) {
+        return [
+            'checkpoint' => 'Genuine cooking oil is clear golden (never cloudy or separating), carries a crisp factory lot stamp (e.g. ZMG-2611A), intact inner foil/cap seal, and retails near $3.10–$3.80 for 2L.',
+            'quick_actions' => ['Cloudy oil or loose cap', 'Paid under $2.20 for 2L', 'Clear oil & sealed factory cap', 'Upload back barcode / batch photo'],
+        ];
+    }
+    if (strpos($b, 'paracetamol') !== false || strpos($b, 'amoxicillin') !== false || strpos($b, 'natpharm') !== false || strpos($b, 'varichem') !== false) {
+        return [
+            'checkpoint' => 'Verify the MCAZ registration code, crisp blister-foil printing, expiry date, and confirm it came from a licensed Zimbabwean pharmacy (never street vendors).',
+            'quick_actions' => ['Bought from street vendor / no expiry', 'Blurry blister print', 'Licensed pharmacy with MCAZ code', 'Upload back barcode / batch photo'],
+        ];
+    }
+    return [
+        'checkpoint' => 'Flip the item to photograph the 13-digit barcode and factory batch/expiry code—or tell me the brand, price paid, and whether the cap seal and label look intact.',
+        'quick_actions' => ['Loose cap or faded label', 'Very cheap tuck-shop price', 'Upload back barcode / batch photo'],
+    ];
+}
+
 // ── Gate 1B: Deterministic Counterfeit Product, Batch & Clone-Velocity Engine ─────
 function exr_analyze_product(PDO $pdo, array $in): array {
     $bc     = preg_replace('/\D/', '', (string)($in['barcode'] ?? ''));
@@ -440,6 +573,7 @@ function exr_analyze_product(PDO $pdo, array $in): array {
     $reasons = [];
     $matched = null;
     $velocity = null;
+    $verifiedProofs = [];
 
     if ($bc !== '') {
         [$okChk, $chkMsg] = exr_verify_ean13($bc);
@@ -448,12 +582,14 @@ function exr_analyze_product(PDO $pdo, array $in): array {
             $flags[] = 'INVALID_BARCODE_CHECKSUM';
             $reasons[] = $chkMsg;
         } else {
+            $verifiedProofs[] = 'barcode_valid';
             $reasons[] = $chkMsg;
         }
         $st = $pdo->prepare("SELECT * FROM products WHERE barcode=? LIMIT 1");
         $st->execute([$bc]);
         $matched = $st->fetch() ?: null;
         if ($matched) {
+            $verifiedProofs[] = 'sku_registered';
             $reasons[] = "Matched registered SKU: {$matched['brand']} — {$matched['name']} ({$matched['manufacturer']}).";
         } elseif ($okChk) {
             $risk += 22;
@@ -481,6 +617,7 @@ function exr_analyze_product(PDO $pdo, array $in): array {
                 $flags[] = 'BATCH_FORMAT_MISMATCH';
                 $reasons[] = "Batch '{$batch}' violates {$matched['brand']} factory lot grammar (expected e.g. {$matched['batch_example']}).";
             } elseif (!in_array('CONFIRMED_COUNTERFEIT_BATCH', $flags, true)) {
+                $verifiedProofs[] = 'batch_valid';
                 $reasons[] = "Batch '{$batch}' conforms to {$matched['brand']} factory lot structure.";
             }
         }
@@ -507,22 +644,31 @@ function exr_analyze_product(PDO $pdo, array $in): array {
                 $flags[] = 'CLONED_SERIAL_VELOCITY_ALERT';
                 array_unshift($reasons, "CLONED STICKER DETECTED: Unit serial '{$serial}' scanned " . count($locs) . " times across " . count($uniqLocs) . " cities (" . implode(', ', $uniqLocs) . "). Genuine unit codes belong to 1 item!");
             } else {
+                $verifiedProofs[] = 'serial_valid';
                 $reasons[] = "Cryptographic unit serial '{$serial}' verified authentic (Scan #" . count($locs) . " in {$loc}).";
             }
         }
     }
 
+    $blob = strtolower($name . ' ' . $notes);
+
     if ($price !== null && $price > 0 && $matched && (float)$matched['min_genuine_usd'] > 0) {
         $floor = (float)$matched['min_genuine_usd'];
-        if ($price < $floor * 0.62) {
+        if ($price < $floor * 0.72) {
             $pct = (int)round((1 - ($price / $floor)) * 100);
-            $risk += 38;
+            $risk += ($price < $floor * 0.60) ? 44 : 34;
             $flags[] = 'BELOW_WHOLESALE_FLOOR_PRICE';
-            $reasons[] = sprintf('Paid $%.2f USD — %d%% below wholesale floor ($%.2f USD). Strong tuck-shop counterfeit signal.', $price, $pct, $floor);
+            $reasons[] = sprintf('Paid $%.2f USD — %d%% below %s wholesale floor ($%.2f USD). Strong counterfeit pricing signal.', $price, $pct, $matched['brand'], $floor);
+        } elseif ($price >= $floor * 0.88) {
+            $verifiedProofs[] = 'price_normal';
+            $reasons[] = sprintf('Price ($%.2f USD) aligns with normal Zimbabwean retail range for %s ($%.2f+ USD).', $price, $matched['brand'], $floor);
         }
+    } elseif (preg_match('/\b(very\s+cheap|suspiciously\s+cheap|under\s+\$?2|less\s+than\s+\$?2)\b/i', $blob)) {
+        $risk += 34;
+        $flags[] = 'SUSPICIOUS_LOW_PRICE_REPORTED';
+        $reasons[] = 'Reported price is well below normal Zimbabwean wholesale retail floors.';
     }
 
-    $blob = strtolower($name . ' ' . $notes);
     foreach (['hydroquinone','mercury','clobetasol','betamethasone','steroid'] as $chem) {
         if (strpos($blob, $chem) !== false) {
             $risk += 75;
@@ -536,10 +682,50 @@ function exr_analyze_product(PDO $pdo, array $in): array {
         $flags[] = 'DECEPTIVE_MCAZ_LOGO_CLAIM';
         $reasons[] = 'Prints "MCAZ Approved" marketing claim on general cosmetic/drink — flagged under MCAZ unauthorized logo warnings.';
     }
-    if (preg_match('/\b(loose\s+cap|cap\s+(?:is|was|feels?)\s+loose|broken\s+seal|seal\s+(?:is|was)\s+broken|glued\s+cap|saccharin|chemical\s+taste|weird\s+taste|bitter\s+taste|blurry\s+label|blurry\s+print|skin\s+burn|burns?\s+my\s+skin|rash)\b/i', $blob)) {
-        $risk += 40;
-        $flags[] = 'PHYSICAL_ADULTERATION_SIGNAL';
-        $reasons[] = 'Physical seal tampering, blurry packaging print, or adverse chemical taste/skin reaction reported.';
+    if (preg_match('/\b(missing\s+"?original"?|no\s+"?original"?|without\s+"?original"?|different\s+label|labels?\s+(?:look|are)\s+different|blurry\s+label|blurry\s+print|faded\s+label|dull\s+label|spelling\s+mistake|misspelled|peeling\s+label|crooked\s+label|no\s+expiry|no\s+batch|scratched\s+off|photocopied)\b/i', $blob)) {
+        $risk += 44;
+        $flags[] = 'LABEL_ANOMALY_SIGNAL';
+        $reasons[] = 'Packaging or label mismatch reported (missing authenticity banner, faded/blurry print, or missing lot/expiry).';
+    }
+    if (preg_match('/\b(loose\s+cap|cap\s+(?:is|was|feels?)\s+loose|broken\s+seal|seal\s+(?:is|was)\s+broken|no\s+seal|glued\s+cap|leaking|taped\s+bag|stapled)\b/i', $blob)) {
+        $risk += 44;
+        $flags[] = 'SEAL_TAMPER_SIGNAL';
+        $reasons[] = 'Physical cap or tamper-evident seal defect reported — major indicator of backyard refilling.';
+    }
+    if (preg_match('/\b(saccharin|chemical\s+taste|weird\s+taste|bitter\s+taste|odd\s+smell|strange\s+smell|harsh\s+smell|kerosene|cloudy|watery|sediment|flat\s+fizz|skin\s+burn|burns?\s+my\s+skin|rash)\b/i', $blob)) {
+        $risk += 44;
+        $flags[] = 'SENSORY_OR_ADULTERATION_SIGNAL';
+        $reasons[] = 'Abnormal taste, liquid appearance, odor, or adverse skin reaction reported.';
+    }
+    if (preg_match('/\b(tuck[-\s]?shop|street\s+vendor|roadside|car\s+boot|mushikashika|mbare)\b/i', $blob) && empty($verifiedProofs)) {
+        $risk += 18;
+        $flags[] = 'INFORMAL_CHANNEL_CAUTION';
+        $reasons[] = 'Purchased through an informal/unverified channel — always verify batch code and cap seal before use.';
+    }
+
+    // Positive physical confirmations when user completes guided inspection
+    if ($risk === 0 && preg_match('/\b(sealed\s+cap|intact\s+seal|crisp\s+seal|cap\s+sealed|sealed\s+&|embossed|supermarket|licensed\s+pharmacy|ok\s+zimbabwe|pick\s+n\s+pay|spar|tm\s+supermarket)\b/i', $blob)) {
+        $verifiedProofs[] = 'physical_ok';
+        $reasons[] = 'Intact tamper-evident seal and trusted retail provenance reported.';
+    }
+
+    $isComparison = (bool)preg_match('/\b(these\s+2|two\s+bottles?|both\s+bottles?|compare|which\s+one|left\s+(?:one|bottle)|right\s+(?:one|bottle)|side\s+by\s+side)\b/i', $blob);
+
+    // ZERO FALSE-GENUINE INTEGRITY RULE:
+    // Never return "Likely Genuine 0/100" when no barcode, batch, serial, or physical/price proof was checked!
+    $unverifiedVisualOnly = ($risk === 0 && empty($verifiedProofs));
+    if ($unverifiedVisualOnly) {
+        $risk = $isComparison ? 50 : 45;
+        $flags[] = 'UNVERIFIED_VISUAL_ONLY';
+        $brandName = $matched ? $matched['brand'] : ($name ?: 'this product');
+        $mfr = $matched ? " ({$matched['manufacturer']})" : '';
+        $guide = exr_product_visual_guide($brandName, $isComparison);
+        $reasons = [
+            $isComparison
+                ? "Detected a side-by-side comparison for {$brandName}{$mfr} — a front photo alone cannot verify both bottles without inspecting the label banner, back barcode, or neck batch code."
+                : "Recognized {$brandName}{$mfr}, but a front photo or name alone cannot prove authenticity without the barcode, batch code, or seal & price details.",
+            $guide['checkpoint'],
+        ];
     }
 
     $risk = max(0, min(99, $risk));
@@ -548,20 +734,28 @@ function exr_analyze_product(PDO $pdo, array $in): array {
         $badge   = 'HIGH COUNTERFEIT / SAFETY ALERT — DO NOT CONSUME';
     } elseif ($risk >= 25) {
         $verdict = 'UNVERIFIED_CAUTION';
-        $badge   = 'ANOMALY / UNVERIFIED BATCH — EXERCISE CAUTION';
+        $badge   = $unverifiedVisualOnly ? 'UNVERIFIED — NEED BACK LABEL OR DETAILS' : 'ANOMALY / UNVERIFIED BATCH — EXERCISE CAUTION';
     } else {
         $verdict = 'VERIFIED_AUTHENTIC';
         $badge   = 'VERIFIED AUTHENTIC PRODUCT PARAMETERS';
         if (empty($reasons)) {
-            $reasons[] = 'Barcode, batch grammar, and pricing align with registered Zimbabwean supply standards.';
+            $reasons[] = 'Verified product proof parameters align with registered Zimbabwean supply standards.';
         }
     }
+
+    $brandForGuide = $matched['brand'] ?? ($name ?: '');
+    $guide = exr_product_visual_guide($brandForGuide, $isComparison);
 
     return [
         'risk_score' => $risk,
         'verdict' => $verdict,
         'badge' => $badge,
         'matched_product' => $matched,
+        'detected_brand' => $brandForGuide,
+        'verified_proofs' => $verifiedProofs,
+        'unverified_visual_only' => $unverifiedVisualOnly,
+        'is_comparison' => $isComparison,
+        'quick_actions' => ($unverifiedVisualOnly || ($risk >= 25 && $risk < 65)) ? $guide['quick_actions'] : [],
         'scan_velocity' => $velocity,
         'flags' => array_values(array_unique($flags)),
         'reasons' => array_slice($reasons, 0, 4),
@@ -600,7 +794,7 @@ function exr_parse_scam_chat(string $text, string $explicitSender = ''): array {
     return ['sender' => $sender, 'message' => $text];
 }
 
-function exr_parse_product_chat(string $text): array {
+function exr_parse_product_chat(string $text, string $fallbackBrand = ''): array {
     $bc = '';
     if (preg_match('/\b(\d{13}|\d{12}|\d{8})\b/', $text, $m)) {
         $bc = $m[1];
@@ -610,17 +804,20 @@ function exr_parse_product_chat(string $text): array {
         $serial = strtoupper($m[1]);
     }
     $batch = '';
-    if (preg_match('/\b((?:MZ|DLT|NV|PFK|THZ|MCP|CC|GLOW)[A-Z0-9]*-[A-Z0-9\-]+)\b/i', $text, $m)) {
+    if (preg_match('/\b((?:MZ|DLT|NV|PFK|THZ|MCP|CC|GLOW|ZMG|DLV|VSL|NFZ|CSC|CRV|VRC)[A-Z0-9]*-[A-Z0-9\-]+)\b/i', $text, $m)) {
         $batch = strtoupper($m[1]);
     }
     $price = '';
-    if (preg_match('/(?:\$|USD\s*|for\s+\$?)(\d+(?:\.\d{1,2})?)/i', $text, $m)) {
+    // Support multi-pack pricing like "2 for $3" -> unit price $1.50
+    if (preg_match('/\b(\d)\s*(?:bottles?|drinks?|packs?|items?)?\s*for\s*(?:\$|USD\s*)(\d+(?:\.\d{1,2})?)/i', $text, $mm) && (int)$mm[1] >= 2) {
+        $price = number_format(((float)$mm[2]) / ((int)$mm[1]), 2, '.', '');
+    } elseif (preg_match('/(?:~?\$|USD\s*|paid\s+(?:under\s+)?\$?|for\s+\$?)(\d+(?:\.\d{1,2})?)/i', $text, $m)) {
         $price = $m[1];
     }
     $cat = 'beverage';
-    if (preg_match('/\b(cream|lotion|nivea|bleach|hydroquinone|mercury|cosmetic|skin)\b/i', $text)) $cat = 'cosmetic';
-    elseif (preg_match('/\b(paracetamol|tablet|medicine|pill|syrup|pharmacy|natpharm)\b/i', $text)) $cat = 'medicine';
-    elseif (preg_match('/\b(sugar|huletts|oil|flour|rice)\b/i', $text)) $cat = 'grocery';
+    if (preg_match('/\b(cream|lotion|nivea|vaseline|bleach|hydroquinone|mercury|cosmetic|skin)\b/i', $text)) $cat = 'cosmetic';
+    elseif (preg_match('/\b(paracetamol|amoxicillin|tablet|medicine|pill|syrup|pharmacy|natpharm|varichem)\b/i', $text)) $cat = 'medicine';
+    elseif (preg_match('/\b(sugar|huletts|zimgold|d\'?lite|oil|flour|gloria|rice|cerevita|cereal)\b/i', $text)) $cat = 'grocery';
 
     $loc = 'Harare';
     foreach (['Mbare', 'Chitungwiza', 'Bulawayo', 'Mutare', 'Gweru', 'Masvingo', 'Harare CBD'] as $city) {
@@ -628,8 +825,33 @@ function exr_parse_product_chat(string $text): array {
     }
 
     $prodName = '';
-    foreach (['Mazoe', 'Coca-Cola', 'Coke', 'Nivea', 'Pfuko', 'Maheu', 'Huletts', 'Paracetamol'] as $known) {
-        if (stripos($text, $known) !== false) { $prodName = ($known === 'Coke' ? 'Coca-Cola' : $known); break; }
+    $brandAliases = [
+        'Mazoe Blackberry' => 'Mazoe Blackberry',
+        'Blackberry'       => 'Mazoe Blackberry',
+        'Mazoe'            => 'Mazoe',
+        'Schweppes'        => 'Mazoe',
+        'Coca-Cola'        => 'Coca-Cola',
+        'Coke'             => 'Coca-Cola',
+        'Cascade'          => 'Cascade',
+        'Nivea'            => 'Nivea',
+        'Vaseline'         => 'Vaseline',
+        'Pfuko'            => 'Pfuko',
+        'Maheu'            => 'Pfuko',
+        'Huletts'          => 'Huletts',
+        'ZimGold'          => 'ZimGold',
+        'Zim Gold'         => 'ZimGold',
+        'D\'Lite'          => 'D\'Lite',
+        'Dlite'            => 'D\'Lite',
+        'Gloria'           => 'Gloria',
+        'Cerevita'         => 'Cerevita',
+        'Paracetamol'      => 'Paracetamol',
+        'Amoxicillin'      => 'Amoxicillin',
+    ];
+    foreach ($brandAliases as $needle => $canonical) {
+        if (stripos($text, $needle) !== false) { $prodName = $canonical; break; }
+    }
+    if ($prodName === '' && $fallbackBrand !== '') {
+        $prodName = $fallbackBrand;
     }
 
     return [
@@ -658,6 +880,10 @@ function exr_caimex_chat_reply(PDO $pdo, string $prompt, string $mode, array $hi
     if ($row = $cst->fetch()) {
         $c = json_decode($row['payload_json'], true);
         if (!empty($c['text'])) return (string)$c['text'];
+    }
+
+    if (function_exists('exr_allow_live_caimex') && !exr_allow_live_caimex($pdo)) {
+        return null;
     }
 
     $msgs = [[
@@ -834,7 +1060,7 @@ function exr_try_conversational_reply(PDO $pdo, string $text, string $mode, stri
     $hasUrl     = (bool)preg_match('#(https?://|www\.|[a-z0-9-]+\.(?:xyz|top|click|site|shop|vip|co\.zw|com|org|net))#i', $t);
     $hasUssd    = (bool)preg_match('/\*\s*15[01]\s*\*/', $t);
     $hasScamCue = (bool)preg_match('/\b(econet|ecocash|starlink|pin|otp|cash[-\s]?in|transfer|reverse|won|winner|promo|loan|fee|approval\s+code|sim\s+swap|sms|message|link|caller|called|scam|blocked|receipt|mukuru|innbucks)\b/i', $t);
-    $hasProdCue = (bool)preg_match('/(\b\d{8,13}\b|\bEXR-|\b(?:MZ|DLT|NV|PFK|THZ|MCP|CC|GLOW)[A-Z0-9]*-|mazoe|coca|coke|nivea|pfuko|maheu|huletts|paracetamol|drink|juice|bottle|soda|cream|lotion|cosmetic|medicine|tablet|sugar|batch|barcode|serial|hologram|seal|cap|mcaz|hydroquinone|mercury|tuck[-\s]?shop|mbare)/i', $t);
+    $hasProdCue = (bool)preg_match('/(\b\d{8,13}\b|\bEXR-|\b(?:MZ|DLT|NV|PFK|THZ|MCP|CC|GLOW|ZMG|DLV|VSL|NFZ|CSC|CRV|VRC)[A-Z0-9]*-|mazoe|schweppes|coca|coke|cascade|nivea|vaseline|pfuko|maheu|huletts|zimgold|dlite|gloria|cerevita|paracetamol|amoxicillin|drink|juice|bottle|soda|cream|lotion|cosmetic|medicine|tablet|sugar|oil|flour|batch|barcode|serial|hologram|seal|cap|label|original|paid\s+(?:under\s+)?\$?|mcaz|hydroquinone|mercury|tuck[-\s]?shop|mbare|supermarket|pharmacy|cloudy|watery|smell|taste)/i', $t);
 
     if ($mode === 'scam' && !$hasPhone && !$hasUrl && !$hasUssd && !$hasScamCue) {
         if ($hasProdCue) {
@@ -895,7 +1121,7 @@ function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1):
         }
     }
 
-    if ($apiKey !== '' && $apiKey !== 'your_caimex_api_key_here') {
+    if ($apiKey !== '' && $apiKey !== 'your_caimex_api_key_here' && (!function_exists('exr_allow_live_caimex') || exr_allow_live_caimex($pdo))) {
         $payload = json_encode([
             'model' => $model,
             'temperature' => 0.15,

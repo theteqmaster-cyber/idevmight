@@ -41,10 +41,10 @@ $skipSplash = isset($_GET['nosplash']);
 
       <nav class="nav-links" aria-label="Primary">
         <a href="/demo" class="nav-item" data-i18n="nav_demo">Live Demo</a>
+        <a href="/pricing" class="nav-item" data-i18n="nav_plans">Plans</a>
         <a href="/video" class="nav-item" data-i18n="nav_video">Video</a>
         <a href="/deck" class="nav-item" data-i18n="nav_deck">Slide Deck</a>
         <a href="#team" class="nav-item" data-i18n="nav_team">Team</a>
-        <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="nav-item">GitHub ↗</a>
       </nav>
 
       <div class="nav-right">
@@ -213,8 +213,12 @@ $skipSplash = isset($_GET['nosplash']);
       </div>
 
       <div class="roadmap-note reveal">
-        <span><strong style="color:var(--text);">Built today:</strong> Conversational Web &amp; Mobile Web App ready to use right now.</span>
-        <span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--accent);">FUTURE ROADMAP: WHATSAPP BOT &amp; ZERO-DATA USSD</span>
+        <span><strong style="color:var(--text);">Built today:</strong> Conversational Web &amp; Mobile Web App — <strong>10 free daily checks</strong> without sign-in, protected by IP &amp; AI fair-use shields.</span>
+        <a href="/pricing" style="font-family:var(--font-mono);font-size:0.74rem;color:var(--accent);font-weight:600;">VIEW PLANS &amp; PLUS ($2/MO) →</a>
+      </div>
+      <div class="roadmap-note reveal" style="margin-top:0.65rem;">
+        <span><strong style="color:var(--text);">Next channels:</strong> Expanding beyond web to reach zero-data feature phones and chat apps.</span>
+        <span style="font-family:var(--font-mono);font-size:0.74rem;color:var(--text-3);">FUTURE ROADMAP: WHATSAPP BOT &amp; ZERO-DATA USSD</span>
       </div>
     </section>
 

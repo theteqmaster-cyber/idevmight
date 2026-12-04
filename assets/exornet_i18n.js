@@ -24,6 +24,7 @@
 
   const EN = {
     nav_demo: 'Live Demo',
+    nav_plans: 'Plans',
     nav_video: 'Video',
     nav_deck: 'Slide Deck',
     nav_team: 'Team',

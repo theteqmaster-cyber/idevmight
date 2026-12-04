@@ -66,10 +66,10 @@ if ($localVideoUrl === '' && $envVideoUrl !== '') {
 
       <nav class="nav-links" aria-label="Primary">
         <a href="/demo" class="nav-item" data-i18n="nav_demo">Live Demo</a>
+        <a href="/pricing" class="nav-item" data-i18n="nav_plans">Plans</a>
         <a href="/video" class="nav-item active" data-i18n="nav_video">Video</a>
         <a href="/deck" class="nav-item" data-i18n="nav_deck">Slide Deck</a>
         <a href="/?nosplash=1#team" class="nav-item" data-i18n="nav_team">Team</a>
-        <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="nav-item">GitHub ↗</a>
       </nav>
 
       <div class="nav-right">

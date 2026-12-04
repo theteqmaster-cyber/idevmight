@@ -2013,3 +2013,291 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
+/* ── Quota Pills, Product Follow-Up Chips, Auth Modal & Premium Plans ──────── */
+.nav-auth-chip {
+  min-height: 36px;
+  padding: 0.3rem 0.72rem;
+  font-size: 0.78rem;
+  border-radius: 10px;
+}
+
+.quota-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.quota-pill:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.quota-pill.low {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: var(--amber-soft);
+  color: #fbbf24;
+}
+
+[data-theme="light"] .quota-pill.low { color: #b45309; }
+
+.prod-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  margin-top: 0.75rem;
+}
+
+.prod-act-chip {
+  min-height: 32px;
+  font-size: 0.76rem;
+  padding: 0.28rem 0.68rem;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.prod-act-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Pricing / Plans Page */
+.pricing-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  gap: 1.5rem;
+  align-items: end;
+  margin-bottom: 2.2rem;
+}
+
+.quota-status-card {
+  padding: 1.15rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+}
+
+.quota-status-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 0.28rem;
+}
+
+.quota-status-val {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.quota-status-sub {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-2);
+  margin-top: 0.2rem;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+  align-items: stretch;
+}
+
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.65rem 1.5rem;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: border-color 0.22s var(--ease), transform 0.22s var(--ease);
+}
+
+.plan-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.plan-card.featured {
+  border-color: var(--accent-border);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--surface) 45%);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24);
+}
+
+.plan-badge {
+  position: absolute;
+  top: -11px;
+  right: 1.25rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #04100b;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.plan-tier {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+
+.plan-name {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin-bottom: 0.45rem;
+}
+
+.plan-price {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.plan-price span {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.plan-desc {
+  font-size: 0.88rem;
+  color: var(--text-2);
+  margin-bottom: 1.15rem;
+}
+
+.plan-list {
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+  margin-bottom: 1.5rem;
+  flex: 1;
+}
+
+.plan-list li {
+  font-size: 0.86rem;
+  color: var(--text-2);
+  padding-left: 1.2rem;
+  position: relative;
+}
+
+.plan-list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.plan-foot { margin-top: auto; }
+
+.plan-toast {
+  display: none;
+  margin-top: 1.25rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.plan-toast.show { display: block; animation: fadeInUp 0.2s var(--ease) both; }
+.plan-toast.err { background: var(--rose-soft); border-color: rgba(244, 63, 94, 0.4); }
+
+/* Clean Auth / Upgrade Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: rgba(3, 6, 14, 0.74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 1.5rem;
+  border-radius: 18px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: fadeInUp 0.22s var(--ease) both;
+}
+
+[data-theme="light"] .modal-card { background: #ffffff; }
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.28rem;
+  border-radius: 10px;
+  background: var(--surface-input);
+  border: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+
+.auth-tab {
+  min-height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.auth-tab.active {
+  background: var(--accent);
+  color: #04100b;
+}
+
+@media (max-width: 900px) {
+  .pricing-head, .pricing-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 680px) {
+  .nav-auth-chip { display: none; }
+  .plan-card { border-radius: 20px; padding: 1.45rem 1.3rem; }
+}
+
