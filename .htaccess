@@ -1,0 +1,3 @@
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !^/assets/
+RewriteRule ^(.*)$ api/index.php [QSA,L]

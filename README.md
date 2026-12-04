@@ -1,50 +1,42 @@
-# ⚡ idevmight — Project Breakdowns & Tutorial Hub
+# EXORNET — Zimbabwe National Consumer Trust & Quality Shield
 
-> **Glopkit Cyber-Glass Architecture • 2 Portals • Vercel-Ready Deployment**
+**Exornet** is a sovereign consumer protection and verification platform built for Zimbabwe (**Econet E-Novate Hackathon 2026**).
 
-`idevmight` is a lightweight, high-performance developer dashboard and video tutorial playlist portal built to showcase architecture breakdowns, YouTube video links, and GitHub repositories for 9 custom desktop projects.
-
----
-
-## 🌟 9 Featured Projects
-
-1. **okotunes** — Ultra-Fast Personal Music Streamer (PHP, SQLite, Cloudflare R2, Render)
-2. **CT MedAid** — P2P Medical Consulting & Micro-Insurance Platform (React, PWA, AI Triage)
-3. **glopkit** — Cyber-Glass AI UI Bible & Token System Engine (CSS Tokens, Vite)
-4. **MSpot** — Homelab Local Music Streamer & Spatial Audio Engine (Web Audio API DSP)
-5. **MBK Studio** — Automated AI Video Storytelling & Production Suite (Python, FFmpeg)
-6. **PRUTUS** — Merchant Operating System & Retail Commerce Suite (React, Multi-Currency)
-7. **cportal** — Secondary School & Student Management Portal (PHP, MySQL)
-8. **Yallo** — Kid-Safe Interactive AI Learning Companion (Web Speech API, Canvas)
-9. **notak3** — AI Writing Companion & Knowledge Base Workspace (React, Markdown)
+> *"Want to check if an EcoCash/Econet SMS, link, or caller is a scam? Use Exornet. Want to check if the drink, cosmetic, or medicine you bought is genuine or fake? Use Exornet."*
 
 ---
 
-## 🚀 Portals Architecture
+## Core Architecture (Pure Server-Side PHP + SQLite WAL + Cassava AI `CAIMEx`)
 
-### 1. Client Learner Hub
-- Real-time search & domain category filtering (*Audio & Media*, *HealthTech*, *AI & Tools*, *FinTech & EdTech*).
-- Project showcase cards with tech stack tags, runtime, view counts, and GitHub repository links.
-- Interactive Video Player Modal with timestamped playlist chapters, architectural takeaways, personal notes, and completion tracking.
-
-### 2. Creator Admin Portal
-- Post new YouTube tutorial links, project metadata, tech stack tags, and chapter timestamps.
-- Real-time Analytics Dashboard with SVG weekly view trend charts and domain distribution metrics.
-- Complete projects data table with edit/delete actions and LocalStorage data persistence.
+1. **Server-Side Gateway Firewall (`includes/_guard.php`)**
+   - Unauthenticated visitors receive **only** a clean Teqmaster Cyber-Abyss decoy surface (zero pitch slides, schema details, or API responses are ever sent client-side before server-side HMAC cookie verification).
+   - Supports instant daily HMAC QR pass (`/?qpass=...`) for stage judges and 1-click re-lock (`/?logout=1`).
+2. **Gate 0 — CDPA On-Edge PII Redactor (`includes/_engine.php`)**
+   - Scrubs 4–6 digit EcoCash PINs/OTPs, Zimbabwean National IDs, and wallet balances before AI inference; hashes citizen reporter numbers with salted SHA-256 (`zw_usr_...`).
+3. **Gate 1A & 1B — Deterministic Scam & Supply-Chain Forensics (`<10ms`)**
+   - **Scams:** Official Econet/EcoCash shortcodes (`151`, `114`, `111`) vs personal `+263` SIM Cash-In spoofing, disguised `*151*` USSD debit strings, lookalike domains, and Shona/Ndebele social-engineering markers.
+   - **Products:** GS1 Modulo-10 EAN-13 barcode verification, manufacturer batch-code regexes, wholesale floor-price checks, MCAZ banned-chemical (`hydroquinone`, `mercury`) & unauthorized `"MCAZ Approved"` stamp checks, and **Multi-City Hologram Scan-Velocity** clone detection.
+4. **Gate 2 — Cassava AI `CAIMEx` Sovereign Router**
+   - OpenAI-compatible multi-model routing (`cassava/llama-3.1-8b-instruct` & `cassava/nemotron-70b-instruct`) generating trilingual citizen guidance (**English**, **ChiShona**, **IsiNdebele**) with offline-resilient HICC failsafe.
+5. **Gate 3 — Anti-Sabotage Crowd Credibility & Omni-Channel Inclusion**
+   - Stateful zero-rated `*151*9#` USSD feature-phone dialer, `+263` WhatsApp forward-to-verify bot, logarithmic multi-reporter clustering (`CPC`, `MCAZ`, `SAZ`, `Econet Fraud Ops`), 5-slide interactive stage deck (`/deck`), and team war-room (`/warroom`).
 
 ---
 
-## 🛠️ Local Development & Vercel Deployment
+## Quick Start (Local PHP or Vercel Serverless)
 
 ```bash
-# Install dependencies
-npm install
-
-# Start local development server
-npm run dev
-
-# Build for Vercel production
-npm run build
+chmod +x run.sh
+./run.sh
+# Runs on http://127.0.0.1:8090
 ```
 
-Deployed effortlessly to **Vercel** with sub-second page loads and zero server-side maintenance required.
+### Run End-to-End Security & API Verification Suite
+
+```bash
+python3 tests/verify_exornet.py
+```
+
+### Vercel Deployment (`idevmight.mphathisi.com`)
+
+Configured natively via `vercel.json` (`vercel-php@0.9.0`) with stateless HMAC `HttpOnly` cookies and automatic `/tmp/exornet_zw.sqlite` storage on serverless containers.

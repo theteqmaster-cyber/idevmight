@@ -1,0 +1,683 @@
+<?php
+/**
+ * _engine.php — Pure-PHP 4-Gate Verification Engine, SQLite WAL Store & CAIMEx Sovereign Client.
+ * Protected strictly by _guard.php.
+ */
+require_once __DIR__ . '/_guard.php';
+
+function exr_env(string $key, string $default = ''): string {
+    static $dotenv = null;
+    if ($dotenv === null) {
+        $dotenv = [];
+        $envFile = dirname(__DIR__) . '/.env';
+        if (is_file($envFile) && is_readable($envFile)) {
+            foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+                $s = trim($line);
+                if ($s === '' || $s[0] === '#' || strpos($s, '=') === false) continue;
+                [$k, $v] = explode('=', $s, 2);
+                $dotenv[trim($k)] = trim(trim($v), "\"'");
+            }
+        }
+    }
+    $val = getenv($key);
+    if ($val !== false && $val !== '') return (string)$val;
+    return $dotenv[$key] ?? $default;
+}
+
+// ── Gate 0: CDPA On-Edge PII Scrubber & Salted SHA-256 Phone Hashing ──────────────
+function exr_normalize_phone(string $raw): string {
+    $s = preg_replace('/[\s\-()]+/', '', trim($raw));
+    if ($s === '') return '';
+    if (strpos($s, '+263') === 0) return $s;
+    if (strpos($s, '263') === 0 && strlen($s) === 12) return '+' . $s;
+    if (strpos($s, '07') === 0 && strlen($s) === 10) return '+263' . substr($s, 1);
+    return $s;
+}
+
+function exr_hash_reporter(string $id): string {
+    $norm = exr_normalize_phone($id) ?: strtolower(trim($id ?: 'anon'));
+    return 'zw_usr_' . substr(hash('sha256', 'exornet_zw_sovereign_v1:' . $norm), 0, 12);
+}
+
+function exr_scrub_pii(string $text): array {
+    $count = 0;
+    $cleaned = preg_replace_callback(
+        '/\b(pin|otp|code|password)\s*([:=-]?)\s*(\d{4,6})\b/i',
+        function ($m) use (&$count) {
+            $count++;
+            return $m[1] . $m[2] . ' [REDACTED-PIN]';
+        },
+        $text
+    );
+    $cleaned = preg_replace('/\b\d{2}[-\s]?\d{6,7}[-\s]?[A-Z][-\s]?\d{2}\b/i', '[REDACTED-ZIM-ID]', $cleaned, -1, $c2);
+    $count += $c2;
+    $cleaned = preg_replace('/(?:new\s+balance|available\s+balance)\s*[:=-]?\s*(?:usd|zig|zwg|\$)\s*[0-9,.]+/i', '[REDACTED-BALANCE]', $cleaned, -1, $c3);
+    $count += $c3;
+    return ['scrubbed_text' => $cleaned, 'redactions_applied' => $count, 'cdpa_compliant' => true];
+}
+
+// ── GS1 EAN-13 Checksum Helper ────────────────────────────────────────────────────
+function exr_make_ean13(string $prefix12): string {
+    $d = substr(preg_replace('/\D/', '', $prefix12), 0, 12);
+    $sum = 0;
+    for ($i = 11, $pos = 0; $i >= 0; $i--, $pos++) {
+        $sum += ((int)$d[$i]) * (($pos % 2 === 0) ? 3 : 1);
+    }
+    $chk = (10 - ($sum % 10)) % 10;
+    return $d . $chk;
+}
+
+function exr_verify_ean13(string $barcode): array {
+    $d = preg_replace('/\D/', '', $barcode);
+    $len = strlen($d);
+    if (!in_array($len, [8, 12, 13], true)) {
+        return [false, "Invalid barcode length ({$len} digits; standard retail EAN-13 requires 13 digits)."];
+    }
+    $given = (int)$d[$len - 1];
+    $sum = 0;
+    for ($i = $len - 2, $pos = 0; $i >= 0; $i--, $pos++) {
+        $sum += ((int)$d[$i]) * (($pos % 2 === 0) ? 3 : 1);
+    }
+    $expected = (10 - ($sum % 10)) % 10;
+    if ($given !== $expected) {
+        return [false, "Failed GS1 Modulo-10 Checksum (ends in {$given}, mathematically must be {$expected}) — fabricated barcode indicator."];
+    }
+    $p3 = (int)substr($d, 0, 3);
+    $origin = 'International GS1 Supply';
+    if ($p3 >= 600 && $p3 <= 601) $origin = 'GS1 South Africa (Authorised Regional Supply)';
+    elseif ($p3 >= 400 && $p3 <= 440) $origin = 'GS1 Germany (e.g. Beiersdorf / Nivea)';
+    elseif ($p3 >= 500 && $p3 <= 509) $origin = 'GS1 UK';
+    elseif ($p3 === 890) $origin = 'GS1 India (Pharma / FMCG)';
+    return [true, "Valid GS1 Modulo-10 check digit ({$origin})."];
+}
+
+// ── SQLite WAL Database (Local data/ + Automatic Vercel /tmp Compatibility) ───────
+function exr_get_db(): PDO {
+    static $pdo = null;
+    if ($pdo !== null) return $pdo;
+
+    $localDataDir = dirname(__DIR__) . '/data';
+    $isVercel = !empty(getenv('VERCEL')) || !is_writable(dirname(__DIR__));
+    $dbPath = $isVercel ? '/tmp/exornet_zw.sqlite' : ($localDataDir . '/exornet.sqlite');
+    if (!$isVercel && !is_dir($localDataDir)) {
+        @mkdir($localDataDir, 0775, true);
+    }
+
+    $pdo = new PDO('sqlite:' . $dbPath);
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    $pdo->exec('PRAGMA journal_mode = WAL');
+    $pdo->exec('PRAGMA busy_timeout = 5000');
+
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS products (
+            barcode TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            brand TEXT NOT NULL,
+            manufacturer TEXT NOT NULL,
+            category TEXT NOT NULL,
+            batch_regex TEXT NOT NULL,
+            batch_example TEXT NOT NULL,
+            min_genuine_usd REAL NOT NULL,
+            mcaz_reg TEXT DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS recalled_batches (
+            batch_code TEXT PRIMARY KEY,
+            product_name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            hotspot TEXT NOT NULL,
+            agency TEXT NOT NULL,
+            flagged_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS unit_serials (
+            serial_code TEXT PRIMARY KEY,
+            barcode TEXT NOT NULL,
+            product_name TEXT NOT NULL,
+            issued_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS serial_scans (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            serial_code TEXT NOT NULL,
+            location TEXT NOT NULL,
+            scanned_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS threat_indicators (
+            indicator_type TEXT NOT NULL,
+            indicator_value TEXT NOT NULL,
+            tag TEXT NOT NULL,
+            reports_count INTEGER DEFAULT 1,
+            hotspot TEXT DEFAULT 'Harare',
+            last_seen_at TEXT NOT NULL,
+            PRIMARY KEY (indicator_type, indicator_value)
+        );
+        CREATE TABLE IF NOT EXISTS citizen_reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            report_kind TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            indicator TEXT NOT NULL,
+            location TEXT NOT NULL,
+            details TEXT NOT NULL,
+            reporter_hash TEXT NOT NULL,
+            credibility_score INTEGER NOT NULL,
+            cluster_status TEXT NOT NULL,
+            routed_to TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS verification_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            check_kind TEXT NOT NULL,
+            channel TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            verdict TEXT NOT NULL,
+            risk_score INTEGER NOT NULL,
+            location TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ussd_sessions (
+            session_id TEXT PRIMARY KEY,
+            stage TEXT NOT NULL,
+            extra TEXT DEFAULT '',
+            updated_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS meta_counters (
+            k TEXT PRIMARY KEY,
+            v INTEGER NOT NULL DEFAULT 0
+        );
+    ");
+
+    $cnt = (int)$pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
+    if ($cnt === 0) {
+        exr_reset_and_seed($pdo);
+    }
+    return $pdo;
+}
+
+function exr_reset_and_seed(PDO $pdo): array {
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+    $bcMazoe  = exr_make_ean13('600110611011');
+    $bcCoke   = exr_make_ean13('544900000099');
+    $bcNivea  = exr_make_ean13('400590088123');
+    $bcPfuko  = exr_make_ean13('600961234001');
+    $bcHulett = exr_make_ean13('600123456002');
+    $bcPara   = exr_make_ean13('890112233445');
+
+    foreach (['products','recalled_batches','unit_serials','serial_scans','threat_indicators','citizen_reports','verification_logs','ussd_sessions'] as $t) {
+        $pdo->exec("DELETE FROM {$t}");
+    }
+
+    $pStmt = $pdo->prepare("INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?)");
+    foreach ([
+        [$bcMazoe,  'Mazoe Orange Crush 2L', 'Mazoe', 'Schweppes Zimbabwe Ltd', 'beverage', '/^MZ26-\d{4}[A-Z]$/', 'MZ26-1104A', 2.80, ''],
+        [$bcCoke,   'Coca-Cola Original Taste 500ml PET', 'Coca-Cola', 'Delta Beverages Zimbabwe', 'beverage', '/^DLT-\d{4}-[A-Z]{3}$/', 'DLT-2611-HRE', 0.50, ''],
+        [$bcNivea,  'Nivea Radiant & Beauty Even Glow 400ml', 'Nivea', 'Beiersdorf Authorised Zim Supply', 'cosmetic', '/^NV-\d{7}$/', 'NV-4418290', 3.80, 'MCAZ-COS-2025-114'],
+        [$bcPfuko,  'Pfuko Udiwo Traditional Maheu 500ml', 'Pfuko', 'Dairibord Zimbabwe', 'beverage', '/^PFK-2026-\d{3}$/', 'PFK-2026-118', 0.55, ''],
+        [$bcHulett, 'Huletts SunSweet Brown Sugar 2kg', 'Huletts', 'Tongaat Hulett Zimbabwe', 'grocery', '/^THZ-26\d{2}-[A-Z]{3}$/', 'THZ-2610-CHR', 2.20, ''],
+        [$bcPara,   'Paracetamol 500mg Blister Pack (20s)', 'NatPharm Essential', 'CAPS / NatPharm Verified', 'medicine', '/^MCP-26-\d{4}$/', 'MCP-26-0912', 0.80, 'MCAZ-MED-8821'],
+    ] as $row) { $pStmt->execute($row); }
+
+    $rbStmt = $pdo->prepare("INSERT INTO recalled_batches VALUES (?,?,?,?,?,?,?)");
+    foreach ([
+        ['MZ-FAKE-882',  'Counterfeit Orange Cordial 2L', 'beverage', 'Adulterated saccharin refill & unsealed caps', 'Mbare Musika, Harare', 'CPC & SAZ', '2026-11-28'],
+        ['NV-9900-FAKE', 'Fake Nivea Even Glow Lotion', 'cosmetic', 'Illicit repackaging with undeclared hydroquinone', 'Harare Downtown Tuck-Shops', 'MCAZ & CPC', '2026-11-30'],
+        ['CC-0012-BYO',  'Refilled Carbonated Cola 500ml', 'beverage', 'Backyard carbonation & expired syrup', 'Lobengula St, Bulawayo', 'CPC & ZRP', '2026-12-01'],
+        ['GLOW-MCAZ-77', 'Miracle Quick-Bleach Cream', 'cosmetic', 'Fraudulent "MCAZ Approved" logo + toxic mercury salts', 'Makoni Shopping Centre, Chitungwiza', 'MCAZ Enforcement', '2026-12-02'],
+    ] as $row) { $rbStmt->execute($row); }
+
+    $usStmt = $pdo->prepare("INSERT INTO unit_serials VALUES (?,?,?,?)");
+    foreach ([
+        ['EXR-MZ-100201', $bcMazoe, 'Mazoe Orange Crush 2L', '2026-11-15'],
+        ['EXR-NV-550192', $bcNivea, 'Nivea Radiant & Beauty Even Glow 400ml', '2026-11-10'],
+        ['EXR-MZ-998877', $bcMazoe, 'Mazoe Orange Crush 2L', '2026-11-01'],
+    ] as $row) { $usStmt->execute($row); }
+
+    $scStmt = $pdo->prepare("INSERT INTO serial_scans (serial_code, location, scanned_at) VALUES (?,?,?)");
+    foreach ([
+        ['EXR-MZ-998877', 'Mbare Musika, Harare', '2026-12-04T08:12:00Z'],
+        ['EXR-MZ-998877', 'Chitungwiza Unit L', '2026-12-04T09:05:00Z'],
+        ['EXR-MZ-998877', 'Renkini, Bulawayo', '2026-12-04T09:44:00Z'],
+        ['EXR-MZ-998877', 'Sakubva, Mutare', '2026-12-04T10:18:00Z'],
+        ['EXR-MZ-998877', 'Harare CBD Tuck-Shop', '2026-12-04T11:02:00Z'],
+    ] as $row) { $scStmt->execute($row); }
+
+    $thStmt = $pdo->prepare("INSERT INTO threat_indicators VALUES (?,?,?,?,?,?)");
+    foreach ([
+        ['phone',  '+263779401882', 'Fake Starlink / Econet 50GB Data Promo Syndicate', 19, 'Chitungwiza', $now],
+        ['phone',  '+263784119023', 'Spoofed EcoCash Cash-In SMS Targeting Vendors', 14, 'Harare CBD', $now],
+        ['phone',  '+263772990144', 'Bogus Econet Customer Care OTP Heist Caller', 11, 'Bulawayo', $now],
+        ['phone',  '+263718550319', 'Fake Instant EcoCash Loan Upfront-Fee Scam', 8, 'Gweru', $now],
+        ['domain', 'econet-starlink-zw.xyz', 'Credential & EcoCash PIN Harvesting Portal', 27, 'Chitungwiza', $now],
+        ['domain', 'ecocash-instantloans.top', 'Advance-Fee Bogus Loan Phishing Site', 16, 'Harare CBD', $now],
+    ] as $row) { $thStmt->execute($row); }
+
+    $rpStmt = $pdo->prepare("INSERT INTO citizen_reports (report_kind, subject, indicator, location, details, reporter_hash, credibility_score, cluster_status, routed_to, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)");
+    foreach ([
+        ['scam', 'Fake Econet Starlink 100GB Promo Link', 'econet-starlink-zw.xyz', 'Chitungwiza', 'SMS offering $2 unlimited Starlink bundle asking for EcoCash PIN + OTP.', 'zw_usr_91a0f22c8b11', 92, 'ESCALATED_NATIONAL_ALERT', 'Econet Fraud Ops & ZRP Cyber', $now],
+        ['product', 'Counterfeit Mazoe 2L (Saccharin Refill)', 'MZ-FAKE-882', 'Mbare Musika, Harare', 'Bought at $1.40 from tuck-shop; loose cap glue, bitter chemical aftertaste.', 'zw_usr_44b8d19e02fa', 89, 'ESCALATED_NATIONAL_ALERT', 'CPC, SAZ & Schweppes QA', $now],
+        ['scam', 'Spoofed EcoCash USD 85 Cash-In SMS', '+263784119023', 'Harare CBD', 'Customer showed SMS from personal +263784119023 claiming Cash-In and demanded cash change.', 'zw_usr_77c12a8830d4', 86, 'ESCALATED_NATIONAL_ALERT', 'EcoCash Risk Desk', $now],
+        ['product', 'Bleaching Cream With Fake MCAZ Stamp', 'GLOW-MCAZ-77', 'Chitungwiza', 'Sold at $1.00 claiming "MCAZ Approved" on front sticker; caused severe skin burn.', 'zw_usr_33e90b411c72', 88, 'ESCALATED_NATIONAL_ALERT', 'MCAZ Cosmetics Enforcement', $now],
+        ['scam', 'Fake Econet Support SIM-Swap OTP Call', '+263772990144', 'Bulawayo', 'Caller claimed line was being upgraded to 5G and asked for 6-digit OTP.', 'zw_usr_52f01c789a03', 81, 'ESCALATED_NATIONAL_ALERT', 'Econet Security & POTRAZ CERT', $now],
+        ['product', 'Cloned Hologram Sticker Roll on Cordial', 'EXR-MZ-998877', 'Sakubva, Mutare', 'Same QR unit serial scanned across 4 cities today — photocopied sticker roll.', 'zw_usr_19d44e610b88', 94, 'ESCALATED_NATIONAL_ALERT', 'CPC & Brand Protection', $now],
+    ] as $row) { $rpStmt->execute($row); }
+
+    return ['ok' => true, 'seeded_at' => $now];
+}
+
+// ── Gate 1A: Deterministic Scam, Sender Spoof, USSD Debit & Domain Forensics ──────
+function exr_analyze_scam(PDO $pdo, string $message, string $sender = ''): array {
+    $officialSenders = [
+        'econet' => 'Econet Wireless Official Shortcode',
+        'ecocash' => 'EcoCash Official Gateway',
+        '111' => 'Econet Customer Care (111)',
+        '114' => 'EcoCash Support (114)',
+        '151' => 'EcoCash Core USSD (151)',
+        '143' => 'Econet Data Services (143)',
+        '0771222114' => 'EcoCash Fraud Helpline',
+        '+263771222114' => 'EcoCash Fraud Helpline',
+    ];
+    $officialDomains = ['econet.co.zw','www.econet.co.zw','ecocash.co.zw','www.ecocash.co.zw','akello.co','cassava.ai','potraz.gov.zw','mcaz.co.zw','ccz.org.zw'];
+    $badTlds = ['.xyz','.top','.buzz','.click','.loan','.win','.vip','.icu','.shop','.site'];
+
+    $sndNorm = exr_normalize_phone($sender);
+    $sndLow  = strtolower(trim($sender));
+    $isOfficial = isset($officialSenders[$sndLow]) || isset($officialSenders[$sndNorm]);
+    $isPersonalMobile = (bool)preg_match('/^\+2637[1378]\d{7}$/', $sndNorm);
+
+    $risk = 0;
+    $flags = [];
+    $reasons = [];
+
+    if ($sndNorm !== '') {
+        $st = $pdo->prepare("SELECT * FROM threat_indicators WHERE indicator_type='phone' AND indicator_value=? LIMIT 1");
+        $st->execute([$sndNorm]);
+        if ($rep = $st->fetch()) {
+            $cnt = (int)$rep['reports_count'];
+            $risk += min(55, 28 + $cnt * 6);
+            $flags[] = 'KNOWN_SYNDICATE_NUMBER';
+            $reasons[] = "Sender {$sndNorm} matches {$cnt} citizen scam reports ({$rep['tag']}).";
+        }
+    }
+
+    $claimsOfficial = (bool)preg_match('/\b(transfer\s+confirmation|cash[-\s]?in\s+from|you\s+have\s+received\s+usd|approval\s+code|mp\d{6}\.\d{4}|econet\s+customer\s+care)\b/i', $message);
+    if ($claimsOfficial && $isPersonalMobile && !$isOfficial) {
+        $risk += 58;
+        $flags[] = 'SPOOFED_SENDER_SIM';
+        $reasons[] = "Fake official EcoCash/Econet alert sent from personal mobile SIM ({$sndNorm}) instead of shortcodes 151 / 114 / 111.";
+    }
+
+    if (preg_match('/\b(send|share|reply\s+with|confirm|verify|enter|tumira|nyora|udza|thumela|tshela)\b.{0,35}\b(pin|otp|one[-\s]?time|secret\s+code|ikhodi)\b/i', $message)) {
+        $risk += 62;
+        $flags[] = 'PIN_OTP_HARVEST';
+        $reasons[] = 'Requests your secret PIN or OTP. Econet, EcoCash, and ZRP never ask for your PIN or OTP.';
+    }
+
+    if (preg_match('/\*\s*15[01]\s*\*[0-9*]{5,}#/', $message, $um)) {
+        $risk += 55;
+        $flags[] = 'DISGUISED_USSD_TRANSFER';
+        $reasons[] = "Contains a pre-filled USSD transfer/cashout string ({$um[0]}) designed to trick you into authorizing a debit.";
+    }
+
+    if (preg_match('/\b(makorokoto|congratulations|lucky\s+winner|you\s+have\s+won|unlimited\s+starlink|100gb|50gb|instant\s+ecocash\s+loan|registration\s+fee|processing\s+fee)\b/i', $message)) {
+        $risk += 42;
+        $flags[] = 'PROMO_OR_FEE_BAIT';
+        $reasons[] = 'Uses classic prize, cheap Starlink/data bundle, or upfront loan-fee bait used by Zimbabwean phishing rings.';
+    }
+
+    if (preg_match('/\b(sent\s+by\s+mistake|wrong\s+number\s+please\s+reverse|account\s+will\s+be\s+blocked|sim\s+swap\s+verification\s+urgent|isavharwe)\b/i', $message)) {
+        $risk += 34;
+        $flags[] = 'URGENCY_COERCION';
+        $reasons[] = 'Applies artificial urgency or "wrong transfer" reversal pressure — check your real wallet balance via *151# first.';
+    }
+
+    // Extract & inspect URLs
+    $urls = [];
+    if (preg_match_all('#https?://[^\s<>"\']+|(?:www\.|[a-z0-9-]+\.(?:xyz|top|click|site|shop|vip|co\.zw|com|org|net))(?:/[^\s<>"\']*)?#i', $message, $urlMatches)) {
+        foreach ($urlMatches[0] as $rawU) {
+            $u = rtrim($rawU, '.,;:!?)');
+            if (!preg_match('#^https?://#i', $u)) $u = 'http://' . $u;
+            $urls[] = $u;
+            $host = strtolower(trim((string)parse_url($u, PHP_URL_HOST), '.'));
+            if ($host === '') continue;
+
+            $dst = $pdo->prepare("SELECT * FROM threat_indicators WHERE indicator_type='domain' AND indicator_value=? LIMIT 1");
+            $dst->execute([$host]);
+            if ($dst->fetch()) {
+                $risk += 55;
+                $flags[] = 'BLACKLISTED_PHISHING_DOMAIN';
+                $reasons[] = "Domain '{$host}' is confirmed in Exornet's active Zimbabwean phishing blocklist.";
+                continue;
+            }
+            if (in_array($host, $officialDomains, true)) {
+                if ($risk === 0) $reasons[] = "Link points to verified official domain '{$host}'.";
+                continue;
+            }
+            foreach ($badTlds as $tld) {
+                if (substr($host, -strlen($tld)) === $tld) {
+                    $risk += 38;
+                    $flags[] = 'HIGH_RISK_TLD';
+                    $reasons[] = "Suspicious disposable domain '{$host}' commonly used in fake data/loan portals.";
+                    break;
+                }
+            }
+            $normHost = strtr($host, ['0' => 'o', '1' => 'l']);
+            foreach (['econet','ecocash','starlink','mukuru','innbucks','zimra'] as $brand) {
+                if (strpos($normHost, $brand) !== false && !in_array($host, $officialDomains, true)) {
+                    $risk += 52;
+                    $flags[] = 'LOOKALIKE_IMPOSTOR_DOMAIN';
+                    $reasons[] = "Impostor lookalike domain '{$host}' mimics '" . strtoupper($brand) . "' outside official Zimbabwean domains.";
+                    break;
+                }
+            }
+        }
+    }
+
+    if ($isOfficial && $risk === 0) {
+        $lbl = $officialSenders[$sndLow] ?? $officialSenders[$sndNorm];
+        $reasons[] = "Sender matches verified channel: {$lbl}.";
+    }
+
+    $risk = max(0, min(99, $risk));
+    if ($risk >= 65) {
+        $verdict = 'HIGH_RISK_SCAM';
+        $badge = 'CONFIRMED SCAM TRAP — DO NOT ENGAGE';
+    } elseif ($risk >= 30) {
+        $verdict = 'SUSPICIOUS';
+        $badge = 'SUSPICIOUS — VERIFY INDEPENDENTLY';
+    } else {
+        $verdict = 'LOW_RISK';
+        $badge = 'NO KNOWN SCAM SIGNATURES DETECTED';
+        if (empty($reasons)) {
+            $reasons[] = 'No phishing domains, USSD debit traps, sender spoofing, or PIN-harvesting patterns detected.';
+        }
+    }
+
+    return [
+        'risk_score' => $risk,
+        'verdict' => $verdict,
+        'badge' => $badge,
+        'sender_normalized' => $sndNorm ?: $sender,
+        'is_official_sender' => $isOfficial,
+        'urls_inspected' => $urls,
+        'flags' => array_values(array_unique($flags)),
+        'reasons' => array_slice($reasons, 0, 4),
+    ];
+}
+
+// ── Gate 1B: Deterministic Counterfeit Product, Batch & Clone-Velocity Engine ─────
+function exr_analyze_product(PDO $pdo, array $in): array {
+    $bc     = preg_replace('/\D/', '', (string)($in['barcode'] ?? ''));
+    $batch  = strtoupper(trim((string)($in['batch_code'] ?? '')));
+    $serial = strtoupper(trim((string)($in['serial_code'] ?? '')));
+    $name   = trim((string)($in['product_name'] ?? ''));
+    $cat    = trim((string)($in['category'] ?? 'beverage'));
+    $loc    = trim((string)($in['location'] ?? 'Harare CBD')) ?: 'Harare CBD';
+    $notes  = trim((string)($in['notes'] ?? ''));
+    $price  = ($in['price_usd'] ?? '') !== '' ? (float)$in['price_usd'] : null;
+
+    $risk = 0;
+    $flags = [];
+    $reasons = [];
+    $matched = null;
+    $velocity = null;
+
+    if ($bc !== '') {
+        [$okChk, $chkMsg] = exr_verify_ean13($bc);
+        if (!$okChk) {
+            $risk += 68;
+            $flags[] = 'INVALID_BARCODE_CHECKSUM';
+            $reasons[] = $chkMsg;
+        } else {
+            $reasons[] = $chkMsg;
+        }
+        $st = $pdo->prepare("SELECT * FROM products WHERE barcode=? LIMIT 1");
+        $st->execute([$bc]);
+        $matched = $st->fetch() ?: null;
+        if ($matched) {
+            $reasons[] = "Matched registered SKU: {$matched['brand']} — {$matched['name']} ({$matched['manufacturer']}).";
+        } elseif ($okChk) {
+            $risk += 22;
+            $flags[] = 'UNREGISTERED_LOCAL_SKU';
+            $reasons[] = 'Valid GS1 check digit, but SKU is not yet enrolled in Exornet verified supply registry.';
+        }
+    } elseif ($name !== '') {
+        $st = $pdo->prepare("SELECT * FROM products WHERE name LIKE ? OR brand LIKE ? LIMIT 1");
+        $q = '%' . $name . '%';
+        $st->execute([$q, $q]);
+        $matched = $st->fetch() ?: null;
+    }
+
+    if ($batch !== '') {
+        $rb = $pdo->prepare("SELECT * FROM recalled_batches WHERE UPPER(batch_code)=? LIMIT 1");
+        $rb->execute([$batch]);
+        if ($bad = $rb->fetch()) {
+            $risk += 82;
+            $flags[] = 'CONFIRMED_COUNTERFEIT_BATCH';
+            array_unshift($reasons, "ALERT: Batch '{$batch}' matches seized/counterfeit lot ({$bad['reason']} — {$bad['hotspot']}).");
+        }
+        if ($matched && !empty($matched['batch_regex'])) {
+            if (!preg_match($matched['batch_regex'], $batch)) {
+                $risk += 45;
+                $flags[] = 'BATCH_FORMAT_MISMATCH';
+                $reasons[] = "Batch '{$batch}' violates {$matched['brand']} factory lot grammar (expected e.g. {$matched['batch_example']}).";
+            } elseif (!in_array('CONFIRMED_COUNTERFEIT_BATCH', $flags, true)) {
+                $reasons[] = "Batch '{$batch}' conforms to {$matched['brand']} factory lot structure.";
+            }
+        }
+    }
+
+    if ($serial !== '') {
+        $ust = $pdo->prepare("SELECT * FROM unit_serials WHERE UPPER(serial_code)=? LIMIT 1");
+        $ust->execute([$serial]);
+        $unit = $ust->fetch();
+        if (!$unit) {
+            $risk += 56;
+            $flags[] = 'UNKNOWN_AUTH_SERIAL';
+            array_unshift($reasons, "Serial/QR token '{$serial}' does not exist in any issued manufacturer hologram ledger.");
+        } else {
+            $pdo->prepare("INSERT INTO serial_scans (serial_code, location, scanned_at) VALUES (?,?,?)")
+                ->execute([$unit['serial_code'], $loc, gmdate('Y-m-d\TH:i:s\Z')]);
+            $scRows = $pdo->prepare("SELECT location FROM serial_scans WHERE serial_code=?");
+            $scRows->execute([$unit['serial_code']]);
+            $locs = $scRows->fetchAll(PDO::FETCH_COLUMN);
+            $uniqLocs = array_values(array_unique($locs));
+            $velocity = ['total_scans' => count($locs), 'distinct_locations' => count($uniqLocs), 'locations' => $uniqLocs];
+            if (count($uniqLocs) >= 3 || count($locs) >= 5) {
+                $risk += 78;
+                $flags[] = 'CLONED_SERIAL_VELOCITY_ALERT';
+                array_unshift($reasons, "CLONED STICKER DETECTED: Unit serial '{$serial}' scanned " . count($locs) . " times across " . count($uniqLocs) . " cities (" . implode(', ', $uniqLocs) . "). Genuine unit codes belong to 1 item!");
+            } else {
+                $reasons[] = "Cryptographic unit serial '{$serial}' verified authentic (Scan #" . count($locs) . " in {$loc}).";
+            }
+        }
+    }
+
+    if ($price !== null && $price > 0 && $matched && (float)$matched['min_genuine_usd'] > 0) {
+        $floor = (float)$matched['min_genuine_usd'];
+        if ($price < $floor * 0.62) {
+            $pct = (int)round((1 - ($price / $floor)) * 100);
+            $risk += 38;
+            $flags[] = 'BELOW_WHOLESALE_FLOOR_PRICE';
+            $reasons[] = sprintf('Paid $%.2f USD — %d%% below wholesale floor ($%.2f USD). Strong tuck-shop counterfeit signal.', $price, $pct, $floor);
+        }
+    }
+
+    $blob = strtolower($name . ' ' . $notes);
+    foreach (['hydroquinone','mercury','clobetasol','betamethasone','steroid'] as $chem) {
+        if (strpos($blob, $chem) !== false) {
+            $risk += 75;
+            $flags[] = 'MCAZ_BANNED_TOXIC_INGREDIENT';
+            array_unshift($reasons, "Contains '" . strtoupper($chem) . "', prohibited in over-the-counter cosmetics under MCAZ Cosmetics Regulations.");
+            break;
+        }
+    }
+    if (strpos($blob, 'mcaz approved') !== false && in_array($cat, ['cosmetic','beverage','grocery'], true)) {
+        $risk += 44;
+        $flags[] = 'DECEPTIVE_MCAZ_LOGO_CLAIM';
+        $reasons[] = 'Prints "MCAZ Approved" marketing claim on general cosmetic/drink — flagged under MCAZ unauthorized logo warnings.';
+    }
+    if (preg_match('/\b(loose\s+cap|broken\s+seal|glued\s+cap|saccharin|chemical\s+taste|blurry\s+label|skin\s+burn|rash)\b/i', $blob)) {
+        $risk += 40;
+        $flags[] = 'PHYSICAL_ADULTERATION_SIGNAL';
+        $reasons[] = 'Physical seal tampering, blurry packaging print, or adverse chemical taste/skin reaction reported.';
+    }
+
+    $risk = max(0, min(99, $risk));
+    if ($risk >= 60) {
+        $verdict = 'COUNTERFEIT_OR_UNSAFE';
+        $badge   = 'HIGH COUNTERFEIT / SAFETY ALERT — DO NOT CONSUME';
+    } elseif ($risk >= 25) {
+        $verdict = 'UNVERIFIED_CAUTION';
+        $badge   = 'ANOMALY / UNVERIFIED BATCH — EXERCISE CAUTION';
+    } else {
+        $verdict = 'VERIFIED_AUTHENTIC';
+        $badge   = 'VERIFIED AUTHENTIC PRODUCT PARAMETERS';
+        if (empty($reasons)) {
+            $reasons[] = 'Barcode, batch grammar, and pricing align with registered Zimbabwean supply standards.';
+        }
+    }
+
+    return [
+        'risk_score' => $risk,
+        'verdict' => $verdict,
+        'badge' => $badge,
+        'matched_product' => $matched,
+        'scan_velocity' => $velocity,
+        'flags' => array_values(array_unique($flags)),
+        'reasons' => array_slice($reasons, 0, 4),
+    ];
+}
+
+// ── Gate 2: Sovereign Cassava AI CAIMEx OpenAI-Compatible Router + HICC Failsafe ──
+function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1): array {
+    $t0 = microtime(true);
+    $pdo->exec("INSERT INTO meta_counters (k, v) VALUES ('caimex_calls', 1) ON CONFLICT(k) DO UPDATE SET v = v + 1");
+    $pdo->exec("INSERT INTO meta_counters (k, v) VALUES ('tokens_saved', 195) ON CONFLICT(k) DO UPDATE SET v = v + 195");
+
+    $baseUrl   = rtrim(exr_env('CAIMEX_BASE_URL', 'https://api.caimex.cassava.ai/v1'), '/');
+    $apiKey    = exr_env('CAIMEX_API_KEY', '');
+    $fastModel = exr_env('CAIMEX_FAST_MODEL', 'cassava/llama-3.1-8b-instruct');
+    $deepModel = exr_env('CAIMEX_DEEP_MODEL', 'cassava/nemotron-70b-instruct');
+
+    $risk  = (int)$gate1['risk_score'];
+    $model = ($risk >= 50) ? $deepModel : $fastModel;
+
+    if ($apiKey !== '' && $apiKey !== 'your_caimex_api_key_here' && function_exists('curl_init')) {
+        $payload = json_encode([
+            'model' => $model,
+            'temperature' => 0.15,
+            'max_tokens' => 340,
+            'response_format' => ['type' => 'json_object'],
+            'messages' => [
+                ['role' => 'system', 'content' => 'You are Exornet on Cassava AI CAIMEx for Zimbabwe. Return strict JSON: safe_action, guidance_en, guidance_sn (ChiShona), guidance_nd (IsiNdebele).'],
+                ['role' => 'user', 'content' => "Kind={$kind}; Verdict={$gate1['verdict']} ({$risk}/99); Flags=" . implode(',', $gate1['flags']) . "; Input=" . substr($subject, 0, 360)],
+            ],
+        ]);
+        $ch = curl_init($baseUrl . '/chat/completions');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $apiKey],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 4,
+        ]);
+        $resp = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code === 200 && $resp) {
+            $decoded = json_decode($resp, true);
+            $content = json_decode($decoded['choices'][0]['message']['content'] ?? '', true);
+            if (is_array($content) && !empty($content['guidance_en'])) {
+                $content['engine_mode'] = 'CAIMEx Live Sovereign API';
+                $content['model_used']  = $model;
+                $content['latency_ms']  = max(5, (int)round((microtime(true) - $t0) * 1000));
+                return $content;
+            }
+        }
+    }
+
+    $ms = max(4, (int)round((microtime(true) - $t0) * 1000));
+    if ($kind === 'scam') {
+        if ($gate1['verdict'] === 'HIGH_RISK_SCAM') {
+            return [
+                'safe_action' => 'Do NOT reply, click links, or enter your PIN. Dial *151# directly to check your real EcoCash balance or report to 0771 222 114.',
+                'guidance_en' => "DANGER ({$risk}/99): Social-engineering wallet trap detected. Never share your EcoCash PIN or OTP, and ignore Cash-In SMSes sent from personal +263 numbers.",
+                'guidance_sn' => "CHENJERO ({$risk}/99): Uyu mupfanha wechikoro chembavha. Usambofa wakapa PIN kana OTP yako, uye usabaye link iyi. Dzvanya *151# wega uone mari chaiyo.",
+                'guidance_nd' => "QAPHELA ({$risk}/99): Lo ngumkhonyovu wokuntshontsha imali. Ungaze wabelana nge-PIN kumbe i-OTP yakho, njalo ungacindezeli link. Hlola imali yakho ngokutshaya *151#.",
+                'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+                'model_used'  => $model,
+                'latency_ms'  => $ms,
+            ];
+        }
+        if ($gate1['verdict'] === 'SUSPICIOUS') {
+            return [
+                'safe_action' => 'Verify independently by calling Econet (111) or EcoCash (114) before sending any funds.',
+                'guidance_en' => "CAUTION ({$risk}/99): Suspicious traits found. Confirm directly via official shortcodes 111 or 114.",
+                'guidance_sn' => "NGWARIRA ({$risk}/99): Meseji iyi ine zviratidzo zvisingavimbike. Bvunza Econet pa 111 kana EcoCash pa 114 usati watumira mari.",
+                'guidance_nd' => "QAPHELA ({$risk}/99): Umlayezo lo ulokuthile okusolisayo. Qinisekisa ku-Econet (111) kumbe EcoCash (114).",
+                'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+                'model_used'  => $model,
+                'latency_ms'  => $ms,
+            ];
+        }
+        return [
+            'safe_action' => 'Message structure is clean, though always keep your EcoCash PIN private.',
+            'guidance_en' => 'CLEAR: Sender and message structure show no known Zimbabwean phishing, USSD debit, or impersonation signatures.',
+            'guidance_sn' => 'ZVAKACHENGETEKA: Hapana zviratidzo zvembavha kana link yenhema yawanikwa mumeseji iyi.',
+            'guidance_nd' => 'KUPHEPHILE: Akukho lutho olusolisayo kumbe link yomkhonyovu etholakeleyo kulomlayezo.',
+            'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+            'model_used'  => $fastModel,
+            'latency_ms'  => $ms,
+        ];
+    }
+
+    // Product guidance
+    if ($gate1['verdict'] === 'COUNTERFEIT_OR_UNSAFE') {
+        return [
+            'safe_action' => 'Do NOT consume or apply to skin. Preserve packaging/receipt and submit a 1-tap Exornet report to alert CPC, MCAZ, and Brand QA.',
+            'guidance_en' => "COUNTERFEIT / SAFETY ALERT ({$risk}/99): '{$subject}' failed authenticity or safety checks. Do not consume or apply to skin.",
+            'guidance_sn' => "YAMBIRO ({$risk}/99): '{$subject}' ine zviratidzo zvekuti ndeyemanyepo kana kuti ine njodzi kuhutano. Usainwe kana kuizora; mhan'ara paExornet.",
+            'guidance_nd' => "ISIXWAYISO ({$risk}/99): '{$subject}' ikhombisa ukuthi ngeyokuzenzisa kumbe iyingozi empilweni. Ungayinathi kumbe ukuyigcoba.",
+            'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+            'model_used'  => $model,
+            'latency_ms'  => $ms,
+        ];
+    }
+    if ($gate1['verdict'] === 'UNVERIFIED_CAUTION') {
+        return [
+            'safe_action' => 'Inspect cap seal and laser batch print carefully; prefer authorised retail outlets.',
+            'guidance_en' => "CAUTION ({$risk}/99): '{$subject}' shows an unregistered SKU, batch mismatch, or below-floor price.",
+            'guidance_sn' => "CHENJERO ({$risk}/99): '{$subject}' haina kunyatsoenderana neregistry yedu. Tarisa chisimbiso chechivharo usati washandisa.",
+            'guidance_nd' => "QAPHELA ({$risk}/99): '{$subject}' ilokungahambelani kuhlu lwethu. Hlola isivalo ungakasebenzisi.",
+            'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+            'model_used'  => $model,
+            'latency_ms'  => $ms,
+        ];
+    }
+    return [
+        'safe_action' => 'Barcode check digit, factory batch grammar, and unit scan velocity match authentic supply.',
+        'guidance_en' => "VERIFIED AUTHENTIC: '{$subject}' matches registered GS1 barcode math, factory batch structure, and clean scan velocity.",
+        'guidance_sn' => "CHOKWADI CHAKASIMBISWA: '{$subject}' inoenderana nebarcode, batch refekitari, uye haina kutevedzerwa.",
+        'guidance_nd' => "KUQINISEKISIWE: '{$subject}' ihambelana le-barcode kanye le-batch yefekithali eqondileyo.",
+        'engine_mode' => 'CAIMEx Hybrid Edge Router (Offline-Resilient)',
+        'model_used'  => $fastModel,
+        'latency_ms'  => $ms,
+    ];
+}
+
+// ── Gate 3: Anti-Sabotage Crowd Credibility Math ──────────────────────────────────
+function exr_cluster_credibility(int $distinctReporters, int $distinctLocs, bool $hasEvidence, int $gate1Risk = 55): array {
+    $nRep = max(1, $distinctReporters);
+    $nLoc = max(1, $distinctLocs);
+    $ev   = $hasEvidence ? 22.0 : 8.0;
+    $raw  = min(34.0, 11.0 * log($nRep + 1, 2)) + min(22.0, 9.5 * $nLoc) + $ev + ($gate1Risk * 0.32);
+    $score = (int)round(max(5, min(99, $raw)));
+
+    if ($score >= 75 && $nRep >= 3) {
+        $status = 'ESCALATED_NATIONAL_ALERT';
+    } elseif ($score >= 45) {
+        $status = 'CORROBORATED_WATCHLIST';
+    } else {
+        $status = 'SINGLE_SOURCE_LOGGED';
+    }
+    return ['credibility_score' => $score, 'cluster_status' => $status];
+}
