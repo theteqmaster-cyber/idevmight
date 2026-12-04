@@ -14,3 +14,4 @@ if (preg_match('#^/assets/#', $uri)) {
 
 $_SERVER['SCRIPT_NAME'] = '/api/index.php';
 require __DIR__ . '/api/index.php';
+

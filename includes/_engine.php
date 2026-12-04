@@ -1,9 +1,7 @@
 <?php
 /**
- * _engine.php — Pure-PHP 4-Gate Verification Engine, SQLite WAL Store & CAIMEx Sovereign Client.
- * Protected strictly by _guard.php.
+ * _engine.php — Pure-PHP 4-Gate Verification Engine, SQLite WAL Store & Live CAIMEx Client.
  */
-require_once __DIR__ . '/_guard.php';
 
 function exr_env(string $key, string $default = ''): string {
     static $dotenv = null;
@@ -553,42 +551,66 @@ function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1):
     $pdo->exec("INSERT INTO meta_counters (k, v) VALUES ('caimex_calls', 1) ON CONFLICT(k) DO UPDATE SET v = v + 1");
     $pdo->exec("INSERT INTO meta_counters (k, v) VALUES ('tokens_saved', 195) ON CONFLICT(k) DO UPDATE SET v = v + 195");
 
-    $baseUrl   = rtrim(exr_env('CAIMEX_BASE_URL', 'https://api.caimex.cassava.ai/v1'), '/');
+    $baseUrl   = rtrim(exr_env('CAIMEX_BASE_URL', 'https://api.caimex.ai/v1'), '/');
     $apiKey    = exr_env('CAIMEX_API_KEY', '');
-    $fastModel = exr_env('CAIMEX_FAST_MODEL', 'cassava/llama-3.1-8b-instruct');
-    $deepModel = exr_env('CAIMEX_DEEP_MODEL', 'cassava/nemotron-70b-instruct');
+    $fastModel = exr_env('CAIMEX_FAST_MODEL', 'deepseek-v4-flash');
+    $deepModel = exr_env('CAIMEX_DEEP_MODEL', 'qwen-qwen3.5-122b-a10b-gptq-int4');
 
     $risk  = (int)$gate1['risk_score'];
     $model = ($risk >= 50) ? $deepModel : $fastModel;
 
-    if ($apiKey !== '' && $apiKey !== 'your_caimex_api_key_here' && function_exists('curl_init')) {
+    if ($apiKey !== '' && $apiKey !== 'your_caimex_api_key_here') {
         $payload = json_encode([
             'model' => $model,
             'temperature' => 0.15,
-            'max_tokens' => 340,
-            'response_format' => ['type' => 'json_object'],
             'messages' => [
-                ['role' => 'system', 'content' => 'You are Exornet on Cassava AI CAIMEx for Zimbabwe. Return strict JSON: safe_action, guidance_en, guidance_sn (ChiShona), guidance_nd (IsiNdebele).'],
-                ['role' => 'user', 'content' => "Kind={$kind}; Verdict={$gate1['verdict']} ({$risk}/99); Flags=" . implode(',', $gate1['flags']) . "; Input=" . substr($subject, 0, 360)],
+                ['role' => 'system', 'content' => 'You are Exornet on Cassava AI CAIMEx for Zimbabwe. Respond ONLY with valid minified JSON containing keys: safe_action, guidance_en, guidance_sn (natural ChiShona), guidance_nd (natural IsiNdebele). Keep each value concise (1-2 clear sentences).'],
+                ['role' => 'user', 'content' => "Kind={$kind}; Verdict={$gate1['verdict']} ({$risk}/99); Flags=" . implode(',', $gate1['flags']) . "; Input=" . substr($subject, 0, 340)],
             ],
         ]);
-        $ch = curl_init($baseUrl . '/chat/completions');
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $payload,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $apiKey],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 4,
-        ]);
-        $resp = curl_exec($ch);
-        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        $endpoint = $baseUrl . '/chat/completions';
+        $resp = false;
+        $code = 0;
+
+        if (function_exists('curl_init')) {
+            $ch = curl_init($endpoint);
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => $payload,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $apiKey],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 5,
+            ]);
+            $resp = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+        } elseif (ini_get('allow_url_fopen')) {
+            $ctx = stream_context_create([
+                'http' => [
+                    'method' => 'POST',
+                    'header' => "Content-Type: application/json\r\nAuthorization: Bearer {$apiKey}\r\n",
+                    'content' => $payload,
+                    'timeout' => 5,
+                    'ignore_errors' => true,
+                ],
+            ]);
+            $resp = @file_get_contents($endpoint, false, $ctx);
+            if (!empty($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $hm)) {
+                $code = (int)$hm[1];
+            }
+        }
+
         if ($code === 200 && $resp) {
             $decoded = json_decode($resp, true);
-            $content = json_decode($decoded['choices'][0]['message']['content'] ?? '', true);
+            $rawMsg = trim((string)($decoded['choices'][0]['message']['content'] ?? ''));
+            $rawMsg = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $rawMsg);
+            $content = json_decode($rawMsg, true);
+            if (!is_array($content) && preg_match('/\{.*\}/s', $rawMsg, $jm)) {
+                $content = json_decode($jm[0], true);
+            }
             if (is_array($content) && !empty($content['guidance_en'])) {
-                $content['engine_mode'] = 'CAIMEx Live Sovereign API';
-                $content['model_used']  = $model;
+                $content['engine_mode'] = 'CAIMEx Live API';
+                $content['model_used']  = $decoded['model'] ?? $model;
                 $content['latency_ms']  = max(5, (int)round((microtime(true) - $t0) * 1000));
                 return $content;
             }

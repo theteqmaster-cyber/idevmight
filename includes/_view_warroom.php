@@ -4,6 +4,7 @@
  * Strictly guarded server-side by _guard.php (wish2026).
  */
 require_once __DIR__ . '/_guard.php';
+exr_require_private_auth();
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -16,8 +17,18 @@ require_once __DIR__ . '/_guard.php';
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/teqmaster.css" />
+  <link rel="stylesheet" href="/assets/exornet.css" />
   <style>
+    :root {
+      --card-bg: var(--surface);
+      --card-border: var(--border);
+      --text-primary: var(--text);
+      --text-secondary: var(--text-2);
+      --text-muted: var(--text-3);
+      --accent-emerald: var(--accent);
+      --accent-cyan: #06b6d4;
+      --accent-amber: var(--amber);
+    }
     .war-top {
       position: sticky; top: 0; z-index: 60; padding: 0.85rem 1.75rem;
       background: rgba(3, 6, 17, 0.86); border-bottom: 1px solid var(--card-border);
@@ -127,17 +138,18 @@ require_once __DIR__ . '/_guard.php';
       <img src="/assets/logo.svg" alt="Exornet Logo" class="brand-logo-img" />
       <span class="brand-title">EXORNET</span>
     </a>
-    <div class="portal-nav-links">
-      <a href="/" class="nav-link">Shield Console</a>
-      <a href="/deck" class="nav-link">Finals Pitch Deck</a>
-      <a href="/warroom" class="nav-link active">War-Room Dossier</a>
+    <div class="nav-links">
+      <a href="/?nosplash=1" class="nav-item">Hub</a>
+      <a href="/demo" class="nav-item">Live Demo</a>
+      <a href="/deck" class="nav-item">Slide Deck</a>
+      <a href="/warroom" class="nav-item active">War-Room</a>
     </div>
-    <div class="portal-nav-actions">
-      <button id="themeToggleBtn" class="theme-toggle-btn" aria-label="Toggle Theme">
-        <svg class="theme-icon sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-        <svg class="theme-icon moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    <div class="nav-right">
+      <button id="themeToggleBtn" class="icon-btn" aria-label="Toggle Theme">
+        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <a href="/?logout=1" class="nav-link" style="color:#fda4af;font-family:var(--font-mono);font-size:0.78rem;">🔒 Lock</a>
+      <a href="/?logout=1" class="nav-item" style="color:#fda4af;font-family:var(--font-mono);font-size:0.78rem;">Lock</a>
     </div>
   </header>
 
@@ -383,7 +395,7 @@ require_once __DIR__ . '/_guard.php';
     </main>
   </div>
 
-  <script src="/assets/teqmaster.js"></script>
+  <script src="/assets/exornet.js"></script>
   <script>
     (function () {
       const target = new Date("2026-12-08T08:00:00+02:00").getTime();
