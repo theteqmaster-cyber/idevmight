@@ -8,17 +8,27 @@ $rootDir = dirname(__DIR__);
 $localVideoUrl = '';
 $localVideoMime = 'video/mp4';
 
-$candidates = [
-    ['videos/exornet_demo.mp4',  'video/mp4'],
-    ['videos/exornet_demo.webm', 'video/webm'],
-    ['videos/demo.mp4',          'video/mp4'],
-    ['videos/submission.mp4',    'video/mp4'],
-];
-foreach ($candidates as [$rel, $mime]) {
-    if (is_file($rootDir . '/' . $rel)) {
-        $localVideoUrl = '/' . $rel;
-        $localVideoMime = $mime;
-        break;
+$manifestPath = __DIR__ . '/_video_manifest.php';
+if (is_file($manifestPath)) {
+    $vm = require $manifestPath;
+    if (is_array($vm) && !empty($vm['url'])) {
+        $localVideoUrl = (string)$vm['url'];
+        $localVideoMime = (string)($vm['mime'] ?? 'video/mp4');
+    }
+}
+if ($localVideoUrl === '') {
+    $candidates = [
+        ['videos/exornet_demo.mp4',  'video/mp4'],
+        ['videos/exornet_demo.webm', 'video/webm'],
+        ['videos/demo.mp4',          'video/mp4'],
+        ['videos/submission.mp4',    'video/mp4'],
+    ];
+    foreach ($candidates as [$rel, $mime]) {
+        if (is_file($rootDir . '/' . $rel)) {
+            $localVideoUrl = '/' . $rel;
+            $localVideoMime = $mime;
+            break;
+        }
     }
 }
 if ($localVideoUrl === '' && is_dir($rootDir . '/videos')) {

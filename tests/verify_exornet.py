@@ -90,7 +90,7 @@ def main() -> int:
         # 2. Dedicated /video & /pricing pages
         c_vid, h_vid, _ = pub.req("/video")
         c_prc, h_prc, _ = pub.req("/pricing")
-        assert c_vid == 200 and "Watch Exornet in Action" in h_vid and "SUBMISSION VIDEO" in h_vid
+        assert c_vid == 200 and "Watch Exornet in Action" in h_vid and "SUBMISSION VIDEO" in h_vid and "/videos/exornet_demo.mp4" in h_vid
         assert c_prc == 200 and "Exornet Plus" in h_prc and "10 free checks" in h_prc and "IP, Subnet" in h_prc
         print("[PASS 02/16] Dedicated /video and /pricing (Free 10/day + Plus + Business) render cleanly.")
 
