@@ -42,10 +42,6 @@
     </div>
   </header>
 
-  <div id="demoShieldBg" class="demo-shield-bg" aria-hidden="true">
-    <img src="/assets/exornet_cover.jpg" alt="">
-  </div>
-
   <main class="wrap">
     <!-- STAGE 1: WELCOME & OPTIONAL USERNAME -->
     <section id="stageWelcome" class="demo-stage active">
@@ -94,9 +90,13 @@
           </button>
         </div>
 
-        <p style="margin-top:1.8rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--text-3);">
+        <p style="margin-top:1.8rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--text-3);text-align:center;">
           Built now: Web &amp; Mobile Web App &nbsp;•&nbsp; Future roadmap: WhatsApp Bot &amp; Zero-Data USSD
         </p>
+
+        <div class="chooser-brand-footer" aria-hidden="true">
+          <img src="/assets/exornet_cover.jpg" alt="EXORNET Shield" loading="lazy" decoding="async">
+        </div>
       </div>
     </section>
 
@@ -207,8 +207,6 @@
       ['Welcome', 'Chooser', 'Chat'].forEach(s => {
         document.getElementById('stage' + s).classList.toggle('active', s === name);
       });
-      const bg = document.getElementById('demoShieldBg');
-      if (bg) bg.classList.toggle('dimmed', name === 'Chat');
       const dock = document.getElementById('demoMobileDock');
       if (dock) dock.style.display = (name === 'Chat') ? 'none' : '';
       document.body.style.paddingBottom = (name === 'Chat') ? '0' : '';
