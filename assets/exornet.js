@@ -31,6 +31,33 @@
     setTimeout(dismiss, 1200);
   }
 
+  // 2-Second Seamless Hero Visual Rotator (4 real Zimbabwe scam & counterfeit visuals)
+  const rotator = document.getElementById('heroRotator');
+  if (rotator) {
+    const slides = Array.from(rotator.querySelectorAll('.hero-slide'));
+    const dots = Array.from(document.querySelectorAll('.hero-dot'));
+    const capEl = document.getElementById('heroCaption');
+    let cur = 0;
+    let paused = false;
+
+    const show = (i) => {
+      cur = (i + slides.length) % slides.length;
+      slides.forEach((s, idx) => s.classList.toggle('active', idx === cur));
+      dots.forEach((d, idx) => d.classList.toggle('active', idx === cur));
+      if (capEl && slides[cur]?.dataset.caption) {
+        capEl.textContent = slides[cur].dataset.caption;
+      }
+    };
+
+    dots.forEach((d, idx) => d.addEventListener('click', () => show(idx)));
+    rotator.addEventListener('mouseenter', () => { paused = true; });
+    rotator.addEventListener('mouseleave', () => { paused = false; });
+
+    setInterval(() => {
+      if (!paused) show(cur + 1);
+    }, 2000);
+  }
+
   // Subtle IntersectionObserver Scroll Reveal
   const els = Array.from(document.querySelectorAll('.reveal'));
   if (!els.length) return;

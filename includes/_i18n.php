@@ -227,3 +227,4 @@ function exr_localized_guidance(string $lang, string $kind, int $risk): string {
     $bank = ($kind === 'scam') ? $scamMap : $prodMap;
     return ($bank[$lang][$tier] ?? $bank['en'][$tier]);
 }
+

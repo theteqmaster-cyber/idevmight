@@ -56,17 +56,48 @@ $skipSplash = isset($_GET['nosplash']);
   </header>
 
   <main class="wrap">
-    <!-- Hero -->
+    <!-- Hero: Text Left + Seamless Borderless 2-Second Rotating Zimbabwe Visuals Right -->
     <section class="hero-block reveal in-view">
-      <div class="eyebrow"><span class="live-dot"></span>EXORNET • ZIMBABWE</div>
-      <h1 class="hero-h1" data-i18n="hero_h1">Verify before you trust.</h1>
-      <p class="hero-lead" data-i18n="hero_lead">
-        Got a suspicious EcoCash or Econet message? Not sure if a drink, lotion, or medicine is genuine? Check both in seconds—across all 16 official languages of Zimbabwe.
-      </p>
-      <div class="cta-row">
-        <a href="/demo" class="btn btn-primary" data-i18n="cta_demo">Open Live Demo →</a>
-        <a href="/video" class="btn" data-i18n="cta_video">Watch Demo Video</a>
-        <a href="/deck" class="btn" data-i18n="cta_deck">Slide Deck</a>
+      <div class="hero-split">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="live-dot"></span>EXORNET • ZIMBABWE</div>
+          <h1 class="hero-h1" data-i18n="hero_h1">Verify before you trust.</h1>
+          <p class="hero-lead" data-i18n="hero_lead">
+            Got a suspicious EcoCash or Econet message? Not sure if a drink, lotion, or medicine is genuine? Check both in seconds—across all 16 official languages of Zimbabwe.
+          </p>
+          <div class="cta-row">
+            <a href="/demo" class="btn btn-primary" data-i18n="cta_demo">Open Live Demo →</a>
+            <a href="/video" class="btn" data-i18n="cta_video">Watch Demo Video</a>
+            <a href="/deck" class="btn" data-i18n="cta_deck">Slide Deck</a>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Real Zimbabwe scam and counterfeit awareness showcase">
+          <div class="hero-rotator" id="heroRotator">
+            <div class="hero-slide active" data-caption="01 / Fake Econet SIM &amp; Data Phishing Trap">
+              <img src="/assets/media/hero_scam_sim.jpg" alt="Real Econet Wireless warning against fake SIM reward phishing site">
+            </div>
+            <div class="hero-slide" data-caption="02 / Seized Counterfeit Drinks &amp; Groceries in Zimbabwe">
+              <img src="/assets/media/hero_counterfeit_raid.jpg" alt="Zimbabwe enforcement seizure of counterfeit cooking oil, drinks, and groceries">
+            </div>
+            <div class="hero-slide" data-caption="03 / Forwarded WhatsApp Free-Data Scam Alert">
+              <img src="/assets/media/hero_whatsapp_scam.jpg" alt="Real Econet Wireless alert against forwarded WhatsApp ZiG data scam">
+            </div>
+            <div class="hero-slide" data-caption="04 / CPC Zimbabwe Repackaged Counterfeit Crackdown">
+              <img src="/assets/media/hero_cpc_seizure.jpg" alt="Consumer Protection Commission Zimbabwe counterfeit sugar crackdown">
+            </div>
+          </div>
+
+          <div class="hero-caption-bar">
+            <span id="heroCaption" class="hero-caption-text">01 / Fake Econet SIM &amp; Data Phishing Trap</span>
+            <div class="hero-dots" role="tablist" aria-label="Showcase slides">
+              <button type="button" class="hero-dot active" aria-label="Slide 1"></button>
+              <button type="button" class="hero-dot" aria-label="Slide 2"></button>
+              <button type="button" class="hero-dot" aria-label="Slide 3"></button>
+              <button type="button" class="hero-dot" aria-label="Slide 4"></button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -143,6 +174,32 @@ $skipSplash = isset($_GET['nosplash']);
           <div class="hub-num">PILLAR 03</div>
           <h3>Clear Color Risk Index</h3>
           <p>Instead of confusing jargon or long essays, every check returns a calm 5-color likelihood score with 2–3 crisp reasons across all 16 official languages of Zimbabwe.</p>
+        </div>
+      </div>
+
+      <div class="evidence-band reveal">
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="stat-num">21%</div>
+            <div class="stat-lbl">Consumers unknowingly used counterfeit goods</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">$1.2B</div>
+            <div class="stat-lbl">Estimated annual revenue lost to counterfeits</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">8.12%</div>
+            <div class="stat-lbl">Of Zimbabwe GDP impacted by fake goods</div>
+          </div>
+        </div>
+
+        <div class="evidence-pair">
+          <div class="evidence-shot">
+            <img src="/assets/media/evidence_invest_scam.jpg" alt="Real Econet Wireless alert against bogus investment scam" loading="lazy">
+          </div>
+          <div class="evidence-shot">
+            <img src="/assets/media/evidence_zim_stats.png" alt="Zimbabwe fight against counterfeits verified statistics" loading="lazy">
+          </div>
         </div>
       </div>
 
