@@ -134,13 +134,29 @@ def main() -> int:
         assert d2["reply_type"] == "verdict" and d2["index"]["color"] == "emerald" and d2["index"]["label"] == "Not Likely a Scam"
         print("[PASS 08/12] Starlink trap (rose + PIN hidden) and official 151 SMS (emerald) verified.")
 
-        # 9. Chat Image-Only Graceful Conversational Prompt (0 tokens)
-        _, r3, _ = pub.req("/api/chat", method="POST", data={
-            "mode": "scam", "message": "", "has_image": True, "image_name": "sms_screenshot.jpg"
+        # 9. Real Screenshot OCR Catch (Both Exact User Screenshots!) + Unreadable Image Amber Fallback
+        _, r_ocr1, _ = pub.req("/api/chat", method="POST", data={
+            "mode": "scam",
+            "message": "i got this message is it real or fake",
+            "has_image": True,
+            "image_name": "free_20gb.png",
+            "ocr_text": "EMMERSON MNANGAGWA IS GIVING 20GB FREE TO SUPPORTERS... Offering 20 GB of free data and a 200 ZWD Airtime voucher FOR ECONET https://emerson-mnangag.get-data.live/20GB"
         })
-        d3 = json.loads(r3)
-        assert d3["ok"] and d3["reply_type"] == "chat" and "0 tokens" in d3["meta"]
-        print("[PASS 09/12] Image-only upload responds conversationally with 0 token burn.")
+        _, r_ocr2, _ = pub.req("/api/chat", method="POST", data={
+            "mode": "scam",
+            "message": "i saw this in facebook is it real or fake",
+            "has_image": True,
+            "image_name": "econet_invest.jpg",
+            "ocr_text": "Econet Secured Investment I received my profits after I invested with Econet Secured Investment for 24hours and I got received in Ecocash account no Extra Charges Dm for more details USD 2,000.00"
+        })
+        _, r_blur, _ = pub.req("/api/chat", method="POST", data={
+            "mode": "scam", "message": "is this real or fake", "has_image": True, "image_name": "blurry.jpg", "ocr_text": ""
+        })
+        do1, do2, dobl = json.loads(r_ocr1), json.loads(r_ocr2), json.loads(r_blur)
+        assert do1["index"]["color"] == "rose" and do1["index"]["score"] >= 80, f"OCR1 failed: {do1}"
+        assert do2["index"]["color"] == "rose" and do2["index"]["score"] >= 80, f"OCR2 failed: {do2}"
+        assert dobl["index"]["color"] == "amber" and dobl["index"]["score"] == 48, f"Unreadable fallback failed: {dobl}"
+        print("[PASS 09/13] Both real scam screenshots scored ROSE (>=80/100) via OCR + unreadable image returns Amber Uncertain.")
 
         # 10. Cross-Mode Auto-Routing: Asking about cheap loose-cap Mazoe while in Scam tab!
         _, rcross, _ = pub.req("/api/chat", method="POST", data={

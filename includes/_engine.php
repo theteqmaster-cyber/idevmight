@@ -279,7 +279,7 @@ function exr_analyze_scam(PDO $pdo, string $message, string $sender = ''): array
         '+263771222114' => 'EcoCash Fraud Helpline',
     ];
     $officialDomains = ['econet.co.zw','www.econet.co.zw','ecocash.co.zw','www.ecocash.co.zw','akello.co','cassava.ai','potraz.gov.zw','mcaz.co.zw','ccz.org.zw'];
-    $badTlds = ['.xyz','.top','.buzz','.click','.loan','.win','.vip','.icu','.shop','.site'];
+    $badTlds = ['.xyz','.top','.buzz','.click','.loan','.win','.vip','.icu','.shop','.site','.live','.online','.club','.info','.pro','.cfd','.sbs'];
 
     $sndNorm = exr_normalize_phone($sender);
     $sndLow  = strtolower(trim($sender));
@@ -326,10 +326,22 @@ function exr_analyze_scam(PDO $pdo, string $message, string $sender = ''): array
         $reasons[] = "Contains a pre-filled USSD transfer string ({$um[0]}) that can debit your wallet.";
     }
 
-    if (preg_match('/\b(makorokoto|congratulations|lucky\s+winner|you\s+have\s+won|won\s+(?:a|usd|\$)|free\s+(?:data|iphone|money|loan)|unlimited\s+starlink|100gb|50gb|instant\s+ecocash\s+loan|registration\s+fee|processing\s+fee|upfront\s+fee|activation\s+fee|send\s+\$?\d+\s+to\s+(?:claim|receive|unlock))\b/i', $message)) {
-        $risk += 44;
+    if (preg_match('/\b(makorokoto|congratulations|lucky\s+(?:one|winner)|you\s+have\s+won|won\s+(?:a|usd|\$)|free\s+(?:data|iphone|money|loan)|giving\s+\d+\s*gb|offering\s+\d+\s*gb|\b(?:5|8|10|20|50|100)\s*gb\b.{0,30}\b(?:free|voucher|airtime|reward|data|month|birthday|supporters)\b|airtime\s+voucher|old\s+sim\s+card\s+reward|private\s+wi-?fi|unlimited\s+starlink|instant\s+ecocash\s+loan|registration\s+fee|processing\s+fee|upfront\s+fee|activation\s+fee|send\s+\$?\d+\s+to\s+(?:claim|receive|unlock))\b/i', $message)) {
+        $risk += 52;
         $flags[] = 'PROMO_OR_FEE_BAIT';
-        $reasons[] = 'Uses prize, cheap-data/Starlink, or upfront-fee bait typical of local phishing rings.';
+        $reasons[] = 'Uses free-data giveaway, prize, airtime voucher, or upfront-fee bait common in local scams.';
+    }
+
+    if (preg_match('/\b(invest(?:ed|ment)?\s+platform|secured\s+investment|received\s+my\s+profits|profits?\s+after\s+i\s+invested|(?:within|for)\s+24\s*hours?|double\s+your\s+money|guaranteed\s+(?:profit|returns)|no\s+extra\s+charges|dm\s+for\s+more\s+details|inbox\s+me\s+to\s+invest)\b/i', $message)) {
+        $risk += 68;
+        $flags[] = 'INVESTMENT_SCAM_TRAP';
+        $reasons[] = 'Matches fast-profit / 24-hour "investment platform" social-media scam wording targeting EcoCash users.';
+    }
+
+    if (preg_match('/\b(econet|ecocash)\b/i', $message) && preg_match('/\b(facebook|dm\s+for|inbox|whatsapp|forwarded|birthday|supporters|get-data|unboxoffer|invest)\b/i', $message) && !$isOfficial) {
+        $risk += 36;
+        $flags[] = 'UNOFFICIAL_BRAND_PROMO';
+        $reasons[] = 'Uses the Econet/EcoCash name in an unofficial social-media broadcast or giveaway claim.';
     }
 
     if (preg_match('/\b(sent\s+(?:money\s+)?by\s+mistake|wrong\s+number|please\s+reverse|refund\s+me|account\s+will\s+be\s+blocked|line\s+will\s+be\s+blocked|sim\s+swap|urgent(?:ly)?|before\s+midnight|within\s+\d+\s+(?:min|hour)|isavharwe)\b/i', $message)) {
@@ -340,7 +352,7 @@ function exr_analyze_scam(PDO $pdo, string $message, string $sender = ''): array
 
     // Extract & inspect URLs
     $urls = [];
-    if (preg_match_all('#https?://[^\s<>"\']+|(?:www\.|[a-z0-9-]+\.(?:xyz|top|click|site|shop|vip|co\.zw|com|org|net))(?:/[^\s<>"\']*)?#i', $message, $urlMatches)) {
+    if (preg_match_all('#https?://[^\s<>"\']+|(?:www\.|[a-z0-9-]+\.(?:xyz|top|click|site|shop|vip|live|online|cfd|sbs|co\.zw|com|org|net))(?:/[^\s<>"\']*)?#i', $message, $urlMatches)) {
         foreach ($urlMatches[0] as $rawU) {
             $u = rtrim($rawU, '.,;:!?)');
             if (!preg_match('#^https?://#i', $u)) $u = 'http://' . $u;

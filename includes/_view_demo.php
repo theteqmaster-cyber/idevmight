@@ -42,6 +42,10 @@
     </div>
   </header>
 
+  <div id="demoShieldBg" class="demo-shield-bg" aria-hidden="true">
+    <img src="/assets/exornet_cover.jpg" alt="">
+  </div>
+
   <main class="wrap">
     <!-- STAGE 1: WELCOME & OPTIONAL USERNAME -->
     <section id="stageWelcome" class="demo-stage active">
@@ -203,6 +207,8 @@
       ['Welcome', 'Chooser', 'Chat'].forEach(s => {
         document.getElementById('stage' + s).classList.toggle('active', s === name);
       });
+      const bg = document.getElementById('demoShieldBg');
+      if (bg) bg.classList.toggle('dimmed', name === 'Chat');
       const dock = document.getElementById('demoMobileDock');
       if (dock) dock.style.display = (name === 'Chat') ? 'none' : '';
       document.body.style.paddingBottom = (name === 'Chat') ? '0' : '';
@@ -351,29 +357,72 @@
       `;
     }
 
+    let tesseractPromise = null;
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractPromise) return tesseractPromise;
+      tesseractPromise = new Promise((resolve) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        sc.async = true;
+        sc.onload = () => resolve(window.Tesseract || null);
+        sc.onerror = () => resolve(null);
+        document.head.appendChild(sc);
+      });
+      return tesseractPromise;
+    }
+
+    async function extractImageSignals(dataUrl, onStatus) {
+      let detectedBarcode = '';
+      let ocrText = '';
+
+      // 1. Fast native BarcodeDetector if available (Chrome/Edge/Android)
+      if ('BarcodeDetector' in window) {
+        try {
+          onStatus('Scanning barcode & QR patterns...');
+          const img = new Image();
+          img.src = dataUrl;
+          await new Promise(r => { img.onload = r; img.onerror = r; });
+          const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'qr_code', 'code_128'] });
+          const codes = await detector.detect(img);
+          if (codes && codes.length) {
+            detectedBarcode = codes[0].rawValue || '';
+          }
+        } catch (_) {}
+      }
+
+      // 2. Real in-browser OCR via Tesseract.js (lazy-loaded on demand, 0 server tokens)
+      try {
+        onStatus('Reading text inside your image...');
+        const T = await loadTesseract();
+        if (T && T.recognize) {
+          const res = await T.recognize(dataUrl, 'eng');
+          ocrText = (res?.data?.text || '').replace(/\s+/g, ' ').trim();
+        }
+      } catch (_) {}
+
+      return { ocrText, detectedBarcode };
+    }
+
+    function renderThinking(cardEl, label) {
+      cardEl.innerHTML = `<div class="thinking-row"><span class="think-dots"><span></span><span></span><span></span></span><span>${esc(label)}</span></div>`;
+    }
+
     async function sendMessage(e) {
       if (e) e.preventDefault();
       const input = document.getElementById('chatInput');
       const text = input.value.trim();
-      if (!text && !attachedFile) return;
+      const fileSnap = attachedFile;
+      const imgSnap = attachedDataUrl;
+      if (!text && !fileSnap) return;
 
       const stream = document.getElementById('chatStream');
-      const imgHtml = attachedDataUrl ? `<img src="${attachedDataUrl}" class="user-img-preview" alt="Uploaded attachment">` : '';
-      const txtHtml = text ? esc(text) : `<span style="color:var(--text-2);font-size:0.84rem;">Attached: ${esc(attachedFile.name)}</span>`;
+      const imgHtml = imgSnap ? `<img src="${imgSnap}" class="user-img-preview" alt="Uploaded attachment">` : '';
+      const txtHtml = text ? esc(text) : `<span style="color:var(--text-2);font-size:0.84rem;">Attached: ${esc(fileSnap.name)}</span>`;
       stream.insertAdjacentHTML('beforeend', `<div class="msg-row user"><div class="user-bubble">${imgHtml}${txtHtml}</div></div>`);
 
       const curLang = window.EXORNET_I18N ? window.EXORNET_I18N.getLang() : 'en';
-      const payload = {
-        mode: activeMode,
-        lang: curLang,
-        message: text,
-        username: userName,
-        has_image: !!attachedFile,
-        image_name: attachedFile ? attachedFile.name : '',
-        history: chatHistory.slice(-6)
-      };
-
-      chatHistory.push({ role: 'user', text: text || `[Image: ${payload.image_name}]` });
+      chatHistory.push({ role: 'user', text: text || `[Image: ${fileSnap ? fileSnap.name : 'upload'}]` });
 
       input.value = '';
       input.style.height = '40px';
@@ -381,19 +430,51 @@
       document.getElementById('quickPrompts').innerHTML = '';
 
       const id = ++msgCounter;
-      stream.insertAdjacentHTML('beforeend', `<div class="msg-row bot"><div class="bot-bubble" id="bot-${id}" style="color:var(--text-2);">Thinking...</div></div>`);
+      stream.insertAdjacentHTML('beforeend', `<div class="msg-row bot"><div class="bot-bubble" id="bot-${id}"></div></div>`);
+      const card = document.getElementById('bot-' + id);
+      renderThinking(card, fileSnap ? 'Inspecting uploaded image...' : (activeMode === 'scam' ? 'Analyzing message & checking scam patterns...' : 'Checking barcode, batch & product rules...'));
       stream.scrollTop = stream.scrollHeight;
 
       const btn = document.getElementById('sendBtn');
       btn.disabled = true;
+      const startedAt = performance.now();
+
       try {
+        let ocrText = '';
+        let detectedBarcode = '';
+        if (imgSnap) {
+          const extracted = await extractImageSignals(imgSnap, (msg) => renderThinking(card, msg));
+          ocrText = extracted.ocrText;
+          detectedBarcode = extracted.detectedBarcode;
+          renderThinking(card, activeMode === 'scam' ? 'Scoring risk index from extracted text...' : 'Checking product authenticity & safety...');
+        }
+
+        const payload = {
+          mode: activeMode,
+          lang: curLang,
+          message: text,
+          ocr_text: ocrText,
+          detected_barcode: detectedBarcode,
+          username: userName,
+          has_image: !!fileSnap,
+          image_name: fileSnap ? fileSnap.name : '',
+          history: chatHistory.slice(-6)
+        };
+
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        const card = document.getElementById('bot-' + id);
+
+        // Calm natural thinking cadence so verdicts never flash robotically in 4ms
+        const minWait = (data.reply_type === 'chat') ? 420 : 880;
+        const elapsed = performance.now() - startedAt;
+        if (elapsed < minWait) {
+          await new Promise(r => setTimeout(r, minWait - elapsed));
+        }
+
         if (data.ok) {
           card.style.color = '';
           if (data.switch_mode) {
@@ -428,7 +509,7 @@
           card.textContent = data.error || 'Could not complete check. Please try again.';
         }
       } catch (err) {
-        document.getElementById('bot-' + id).textContent = 'Connection issue. Please try again.';
+        card.textContent = 'Connection issue. Please try again.';
       } finally {
         btn.disabled = false;
         stream.scrollTop = stream.scrollHeight;
