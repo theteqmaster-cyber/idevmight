@@ -25,14 +25,15 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary">
-        <a href="/demo" class="nav-item active">Live Demo</a>
-        <a href="/video" class="nav-item">Video</a>
-        <a href="/deck" class="nav-item">Slide Deck</a>
-        <a href="/?nosplash=1#team" class="nav-item">Team</a>
+        <a href="/demo" class="nav-item active" data-i18n="nav_demo">Live Demo</a>
+        <a href="/video" class="nav-item" data-i18n="nav_video">Video</a>
+        <a href="/deck" class="nav-item" data-i18n="nav_deck">Slide Deck</a>
+        <a href="/?nosplash=1#team" class="nav-item" data-i18n="nav_team">Team</a>
         <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="nav-item">GitHub ↗</a>
       </nav>
 
       <div class="nav-right">
+        <div id="langPickerMount"></div>
         <button id="themeToggleBtn" class="icon-btn" aria-label="Toggle theme">
           <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
           <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -47,16 +48,16 @@
       <div class="welcome-wrap">
         <div class="welcome-card">
           <img src="/assets/logo.svg" alt="EXORNET" width="52" height="52">
-          <h1>Welcome to EXORNET</h1>
-          <p>Check suspicious messages or verify everyday products in seconds—right here on our web app.</p>
+          <h1 data-i18n="welcome_title">Welcome to EXORNET</h1>
+          <p data-i18n="welcome_sub">Check suspicious messages or verify everyday products in seconds—right here on our web app.</p>
 
           <form id="welcomeForm" onsubmit="completeWelcome(event)">
-            <label class="field-label" for="nameInput" style="text-align:left;">Your name (optional)</label>
+            <label class="field-label" for="nameInput" style="text-align:left;" data-i18n="welcome_name_lbl">Your name (optional)</label>
             <input id="nameInput" class="field-input" maxlength="28" placeholder="e.g. Mphathisi" autocomplete="given-name">
-            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:0.85rem;">Continue →</button>
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:0.85rem;" data-i18n="welcome_continue">Continue →</button>
           </form>
 
-          <button type="button" class="auth-back" style="background:none;border:none;cursor:pointer;" onclick="skipWelcome()">Continue as Guest</button>
+          <button type="button" class="auth-back" style="background:none;border:none;cursor:pointer;" onclick="skipWelcome()" data-i18n="welcome_guest">Continue as Guest</button>
         </div>
       </div>
     </section>
@@ -68,24 +69,24 @@
           <div class="eyebrow">EXORNET ASSISTANT</div>
           <button type="button" class="chip" style="min-height:32px;font-size:0.74rem;" onclick="showStage('Welcome')">Change name</button>
         </div>
-        <h1 class="section-title" style="font-size:clamp(1.65rem,4vw,2.35rem);margin-bottom:0.45rem;" id="chooserGreeting">What would you like to do today?</h1>
-        <p style="color:var(--text-2);font-size:0.96rem;">Pick one below to start a quick, guided check.</p>
+        <h1 class="section-title" style="font-size:clamp(1.65rem,4vw,2.35rem);margin-bottom:0.45rem;" id="chooserGreeting" data-i18n="chooser_title">What would you like to do today?</h1>
+        <p style="color:var(--text-2);font-size:0.96rem;" data-i18n="chooser_sub">Pick one below to start a quick, guided check.</p>
 
         <div class="chooser-grid">
           <button type="button" class="choice-card" onclick="openChat('scam')">
             <div class="choice-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
             </div>
-            <div class="choice-title">Verify a Scam / Message</div>
-            <p class="choice-desc">Paste a suspicious EcoCash/Econet SMS, link, or attach a screenshot for an instant risk index.</p>
+            <div class="choice-title" data-i18n="choice_scam">Verify a Scam / Message</div>
+            <p class="choice-desc" data-i18n="choice_scam_desc">Paste a suspicious EcoCash/Econet SMS, link, or attach a screenshot for an instant risk index.</p>
           </button>
 
           <button type="button" class="choice-card" onclick="openChat('product')">
             <div class="choice-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
             </div>
-            <div class="choice-title">Verify a Product</div>
-            <p class="choice-desc">Send a barcode, batch code, hologram serial, or product photo to check authenticity and safety.</p>
+            <div class="choice-title" data-i18n="choice_prod">Verify a Product</div>
+            <p class="choice-desc" data-i18n="choice_prod_desc">Send a barcode, batch code, hologram serial, or product photo to check authenticity and safety.</p>
           </button>
         </div>
 
@@ -144,6 +145,7 @@
     </section>
   </main>
 
+  <script src="/assets/exornet_i18n.js"></script>
   <script src="/assets/exornet.js"></script>
   <script>
     const SCAM_SAMPLES = [
@@ -183,8 +185,8 @@
         document.getElementById('stage' + s).classList.toggle('active', s === name);
       });
       if (name === 'Chooser') {
-        const hi = userName ? `Hi ${userName}, what would you like to do today?` : 'What would you like to do today?';
-        document.getElementById('chooserGreeting').textContent = hi;
+        const baseQ = window.EXORNET_I18N ? window.EXORNET_I18N.t('chooser_title') : 'What would you like to do today?';
+        document.getElementById('chooserGreeting').textContent = userName ? `${userName} — ${baseQ}` : baseQ;
       }
       if (name === 'Welcome') {
         document.getElementById('nameInput').value = userName;
@@ -300,7 +302,10 @@
       const priv = data.privacy_redactions > 0
         ? `<div class="v-privacy" style="margin-bottom:0.65rem;">Privacy: ${data.privacy_redactions} sensitive code hidden before checking.</div>`
         : '';
-      const advice = (data.guidance && data.guidance[lang]) ? data.guidance[lang] : idx.short;
+      const advice = (data.guidance && data.guidance[lang]) ? data.guidance[lang] : (data.guidance?.en || idx.short);
+      const activeExtra = (lang !== 'en' && lang !== 'sn' && lang !== 'nd')
+        ? `<button type="button" class="lang-pill active" onclick="switchCardLang(${id},'${esc(lang)}')">${esc(lang.toUpperCase())}</button>`
+        : '';
 
       return `
         <div class="idx-head">
@@ -313,9 +318,11 @@
         <div class="bot-advice">${esc(advice)}</div>
         <div class="bot-foot">
           <div class="lang-pills">
+            ${activeExtra}
             <button type="button" class="lang-pill ${lang==='en'?'active':''}" onclick="switchCardLang(${id},'en')">EN</button>
             <button type="button" class="lang-pill ${lang==='sn'?'active':''}" onclick="switchCardLang(${id},'sn')">Shona</button>
             <button type="button" class="lang-pill ${lang==='nd'?'active':''}" onclick="switchCardLang(${id},'nd')">Ndebele</button>
+            <button type="button" class="lang-pill" onclick="document.getElementById('langTriggerBtn')?.click()" title="Choose any of Zimbabwe's 16 official languages">16 Langs ▾</button>
           </div>
           <span class="ai-meta">${esc(data.meta || '')}</span>
         </div>
@@ -333,8 +340,10 @@
       const txtHtml = text ? esc(text) : `<span style="color:var(--text-2);font-size:0.84rem;">Attached: ${esc(attachedFile.name)}</span>`;
       stream.insertAdjacentHTML('beforeend', `<div class="msg-row user"><div class="user-bubble">${imgHtml}${txtHtml}</div></div>`);
 
+      const curLang = window.EXORNET_I18N ? window.EXORNET_I18N.getLang() : 'en';
       const payload = {
         mode: activeMode,
+        lang: curLang,
         message: text,
         username: userName,
         has_image: !!attachedFile,
@@ -378,8 +387,9 @@
             card.innerHTML = `<div>${esc(data.text)}</div>${sugHtml}`;
             chatHistory.push({ role: 'bot', text: data.text });
           } else {
-            msgStore[id] = { data, lang: 'en' };
-            card.innerHTML = buildBotCardHtml(id, data, 'en');
+            const replyLang = data.lang || curLang || 'en';
+            msgStore[id] = { data, lang: replyLang };
+            card.innerHTML = buildBotCardHtml(id, data, replyLang);
             chatHistory.push({
               role: 'bot',
               text: `${data.index.label} (${data.index.score}/100)`,
@@ -402,6 +412,10 @@
         stream.scrollTop = stream.scrollHeight;
       }
     }
+
+    window.addEventListener('exornet:langchange', () => {
+      if (document.getElementById('stageChooser').classList.contains('active')) showStage('Chooser');
+    });
 
     if (userName) showStage('Chooser');
   </script>

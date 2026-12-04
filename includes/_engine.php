@@ -708,33 +708,35 @@ function exr_caimex_chat_reply(PDO $pdo, string $prompt, string $mode, array $hi
     return null;
 }
 
-function exr_try_conversational_reply(PDO $pdo, string $text, string $mode, string $userName, array $history = []): ?array {
+function exr_try_conversational_reply(PDO $pdo, string $text, string $mode, string $userName, array $history = [], string $lang = 'en'): ?array {
     $t = trim($text);
     $low = strtolower(preg_replace('/[!?.]+$/', '', $t));
     $namePrefix = $userName !== '' ? " {$userName}" : '';
     $words = preg_split('/\s+/', $low, -1, PREG_SPLIT_NO_EMPTY);
     $wc = count($words);
 
-    // 1. Greetings (English, ChiShona, IsiNdebele)
-    if (preg_match('/^(hi|hey|hello|heyy+|hie|yo|sup|hola|good\s+(morning|afternoon|evening)|how\s+are\s+you|how\s+zit|howzit|whats\s*up|what\'?s\s*up)$/i', $low)) {
-        $reply = ($mode === 'scam')
-            ? "Hey{$namePrefix}! Paste any suspicious SMS, link, or +263 number—or tell me what happened and I'll check the risk for you."
-            : "Hey{$namePrefix}! Share a barcode, batch code, hologram serial, or tell me about the drink, cream, or medicine you want to verify.";
+    // 1. Greetings across all 16 official Zimbabwean languages
+    if (preg_match('/^(hi|hey|hello|heyy+|hie|yo|sup|hola|good\s+(morning|afternoon|evening)|how\s+are\s+you|howzit|whats\s*up|what\'?s\s*up)$/i', $low)) {
+        $reply = function_exists('exr_localized_greeting')
+            ? exr_localized_greeting($lang, $mode, $userName)
+            : "Hey{$namePrefix}! Paste any suspicious SMS, link, or +263 number and I'll check it.";
         return ['reply_type' => 'chat', 'text' => $reply, 'suggestions' => $mode === 'scam'
             ? ['Check a Starlink promo SMS', 'How do EcoCash scams work?', 'Switch to Product Check']
             : ['Check Mazoe 2L (Genuine)', 'How to spot fake drinks?', 'Switch to Scam Check']];
     }
     if (preg_match('/^(mhoro|mhoroi|makadii|wakadii|ndeipi|maswera\s+sei|mangwanani)$/i', $low)) {
-        $reply = ($mode === 'scam')
-            ? "Mhoro{$namePrefix}! Ndakagadzirira kukubatsira. Tumira meseji, nhamba, kana link iri kukupa fungidziro ndikutarisire."
-            : "Mhoro{$namePrefix}! Tumira barcode, batch code, kana zita rechigadzirwa chaunoda kuongorora.";
-        return ['reply_type' => 'chat', 'text' => $reply, 'suggestions' => ['Try a sample check']];
+        return ['reply_type' => 'chat', 'text' => exr_localized_greeting('sn', $mode, $userName), 'suggestions' => ['Try a sample check']];
     }
     if (preg_match('/^(sawubona|salibonani|kunjani|linjani|unjani|livuke\s+njani)$/i', $low)) {
-        $reply = ($mode === 'scam')
-            ? "Sawubona{$namePrefix}! Thumela umlayezo, inombolo, kumbe i-link ekusolisayo ukuze ngiyihlole masinya."
-            : "Sawubona{$namePrefix}! Faka i-barcode, i-batch code, kumbe igama lempahla ofuna ukuyihlola.";
-        return ['reply_type' => 'chat', 'text' => $reply, 'suggestions' => ['Try a sample check']];
+        return ['reply_type' => 'chat', 'text' => exr_localized_greeting('nd', $mode, $userName), 'suggestions' => ['Try a sample check']];
+    }
+    if (preg_match('/^(moni|muli\s+bwanji)$/i', $low)) {
+        return ['reply_type' => 'chat', 'text' => exr_localized_greeting('ny', $mode, $userName), 'suggestions' => ['Try a sample check']];
+    }
+    if (preg_match('/^(dumilani|kuwana|avuxeni|dumela|mwabuka\s+buti|ndaa|aa|molo)$/i', $low)) {
+        $gMap = ['dumilani' => 'kck', 'kuwana' => 'nmq', 'avuxeni' => 'ts', 'dumela' => 'st', 'mwabuka buti' => 'toi', 'ndaa' => 've', 'aa' => 've', 'molo' => 'xh'];
+        $gCode = $gMap[$low] ?? $lang;
+        return ['reply_type' => 'chat', 'text' => exr_localized_greeting($gCode, $mode, $userName), 'suggestions' => ['Try a sample check']];
     }
 
     // 2. Polite acknowledgements / thanks / goodbye

@@ -65,14 +65,15 @@ if ($localVideoUrl === '' && $envVideoUrl !== '') {
       </a>
 
       <nav class="nav-links" aria-label="Primary">
-        <a href="/demo" class="nav-item">Live Demo</a>
-        <a href="/video" class="nav-item active">Video</a>
-        <a href="/deck" class="nav-item">Slide Deck</a>
-        <a href="/?nosplash=1#team" class="nav-item">Team</a>
+        <a href="/demo" class="nav-item" data-i18n="nav_demo">Live Demo</a>
+        <a href="/video" class="nav-item active" data-i18n="nav_video">Video</a>
+        <a href="/deck" class="nav-item" data-i18n="nav_deck">Slide Deck</a>
+        <a href="/?nosplash=1#team" class="nav-item" data-i18n="nav_team">Team</a>
         <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="nav-item">GitHub ↗</a>
       </nav>
 
       <div class="nav-right">
+        <div id="langPickerMount"></div>
         <button id="themeToggleBtn" class="icon-btn" aria-label="Toggle theme">
           <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
           <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -84,8 +85,8 @@ if ($localVideoUrl === '' && $envVideoUrl !== '') {
   <main class="wrap section" style="padding-top:clamp(2.2rem,5vw,3.4rem);">
     <div class="section-head reveal">
       <div class="eyebrow"><span class="live-dot"></span>SUBMISSION VIDEO</div>
-      <h1 class="section-title" style="font-size:clamp(1.75rem,4vw,2.5rem);margin-bottom:0.5rem;">Watch Exornet in Action</h1>
-      <p style="color:var(--text-2);font-size:0.96rem;max-width:640px;">A quick walkthrough of how everyday Zimbabweans check suspicious EcoCash messages and verify drinks, cosmetics, or medicines in seconds.</p>
+      <h1 class="section-title" style="font-size:clamp(1.75rem,4vw,2.5rem);margin-bottom:0.5rem;" data-i18n="video_title">Watch Exornet in Action</h1>
+      <p style="color:var(--text-2);font-size:0.96rem;max-width:640px;" data-i18n="video_sub">A quick walkthrough of how everyday Zimbabweans check suspicious EcoCash messages and verify drinks, cosmetics, or medicines in seconds.</p>
     </div>
 
     <div class="video-shell reveal">
@@ -144,8 +145,8 @@ if ($localVideoUrl === '' && $envVideoUrl !== '') {
       </div>
       <div class="info-tile">
         <div class="hub-num">03</div>
-        <h3>Color Risk Index &amp; Roadmap</h3>
-        <p>Clear 5-color scoring in English, ChiShona &amp; IsiNdebele today—WhatsApp &amp; USSD next.</p>
+        <h3>Color Risk Index &amp; 16 Languages</h3>
+        <p>Clear 5-color scoring across all 16 official languages of Zimbabwe today—WhatsApp &amp; USSD next.</p>
       </div>
     </div>
   </main>
@@ -157,6 +158,7 @@ if ($localVideoUrl === '' && $envVideoUrl !== '') {
     </div>
   </footer>
 
+  <script src="/assets/exornet_i18n.js"></script>
   <script src="/assets/exornet.js"></script>
   <script>
     function setSpeed(rate) {

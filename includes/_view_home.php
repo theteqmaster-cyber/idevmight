@@ -38,14 +38,15 @@ $skipSplash = isset($_GET['nosplash']);
       </a>
 
       <nav class="nav-links" aria-label="Primary">
-        <a href="/demo" class="nav-item">Live Demo</a>
-        <a href="/video" class="nav-item">Video</a>
-        <a href="/deck" class="nav-item">Slide Deck</a>
-        <a href="#team" class="nav-item">Team</a>
+        <a href="/demo" class="nav-item" data-i18n="nav_demo">Live Demo</a>
+        <a href="/video" class="nav-item" data-i18n="nav_video">Video</a>
+        <a href="/deck" class="nav-item" data-i18n="nav_deck">Slide Deck</a>
+        <a href="#team" class="nav-item" data-i18n="nav_team">Team</a>
         <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="nav-item">GitHub ↗</a>
       </nav>
 
       <div class="nav-right">
+        <div id="langPickerMount"></div>
         <button id="themeToggleBtn" class="icon-btn" aria-label="Toggle theme" title="Toggle light or dark mode">
           <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
           <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -58,14 +59,14 @@ $skipSplash = isset($_GET['nosplash']);
     <!-- Hero -->
     <section class="hero-block reveal in-view">
       <div class="eyebrow"><span class="live-dot"></span>EXORNET • ZIMBABWE</div>
-      <h1 class="hero-h1">Verify before you trust.</h1>
-      <p class="hero-lead">
-        Got a suspicious EcoCash or Econet message? Not sure if a drink, lotion, or medicine is genuine? Check both in seconds right from our web app—bringing quality and digital trust back to Zimbabwe, one consumer at a time.
+      <h1 class="hero-h1" data-i18n="hero_h1">Verify before you trust.</h1>
+      <p class="hero-lead" data-i18n="hero_lead">
+        Got a suspicious EcoCash or Econet message? Not sure if a drink, lotion, or medicine is genuine? Check both in seconds—across all 16 official languages of Zimbabwe.
       </p>
       <div class="cta-row">
-        <a href="/demo" class="btn btn-primary">Open Live Demo →</a>
-        <a href="/video" class="btn">Watch Demo Video</a>
-        <a href="/deck" class="btn">Slide Deck</a>
+        <a href="/demo" class="btn btn-primary" data-i18n="cta_demo">Open Live Demo →</a>
+        <a href="/video" class="btn" data-i18n="cta_video">Watch Demo Video</a>
+        <a href="/deck" class="btn" data-i18n="cta_deck">Slide Deck</a>
       </div>
     </section>
 
@@ -73,7 +74,7 @@ $skipSplash = isset($_GET['nosplash']);
     <section class="section" aria-labelledby="hubHeading">
       <div class="section-head reveal">
         <div class="eyebrow">QUICK ACCESS</div>
-        <h2 id="hubHeading" class="section-title">Explore Exornet</h2>
+        <h2 id="hubHeading" class="section-title" data-i18n="hub_title">Explore Exornet</h2>
       </div>
 
       <div class="hub-grid">
@@ -83,7 +84,7 @@ $skipSplash = isset($_GET['nosplash']);
             <span class="hub-arrow">↗</span>
           </div>
           <h3 class="hub-title">Live Demo</h3>
-          <p class="hub-desc">Chat with Exornet to check suspicious messages, screenshots, or products with a clear color-coded risk index in English, ChiShona, and IsiNdebele.</p>
+          <p class="hub-desc">Chat with Exornet to check suspicious messages, screenshots, or products with a clear color-coded risk index across all 16 official languages of Zimbabwe.</p>
         </a>
 
         <a href="/video" class="hub-card reveal reveal-d1">
@@ -119,7 +120,7 @@ $skipSplash = isset($_GET['nosplash']);
     <section class="section" id="about" aria-labelledby="aboutHeading">
       <div class="section-head reveal">
         <div class="eyebrow">ABOUT THE PROJECT</div>
-        <h2 id="aboutHeading" class="section-title">Why Exornet exists</h2>
+        <h2 id="aboutHeading" class="section-title" data-i18n="about_title">Why Exornet exists</h2>
         <p style="color:var(--text-2);font-size:0.96rem;max-width:680px;margin-top:0.5rem;">
           Across Zimbabwe, mobile-wallet phishing drains hard-earned money while counterfeit drinks, cosmetics, and medicines quietly harm families. Exornet turns verification into one simple habit anyone can use in seconds.
         </p>
@@ -141,7 +142,7 @@ $skipSplash = isset($_GET['nosplash']);
         <div class="info-tile reveal reveal-d2">
           <div class="hub-num">PILLAR 03</div>
           <h3>Clear Color Risk Index</h3>
-          <p>Instead of confusing jargon or long essays, every check returns a calm 5-color likelihood score with 2–3 crisp reasons in English, ChiShona, or IsiNdebele.</p>
+          <p>Instead of confusing jargon or long essays, every check returns a calm 5-color likelihood score with 2–3 crisp reasons across all 16 official languages of Zimbabwe.</p>
         </div>
       </div>
 
@@ -155,7 +156,7 @@ $skipSplash = isset($_GET['nosplash']);
     <section class="section" id="impact" aria-labelledby="whoHeading">
       <div class="section-head reveal">
         <div class="eyebrow">WHO IT HELPS</div>
-        <h2 id="whoHeading" class="section-title">Designed for everyday Zimbabwe</h2>
+        <h2 id="whoHeading" class="section-title" data-i18n="who_title">Designed for everyday Zimbabwe</h2>
       </div>
 
       <div class="who-grid">
@@ -189,7 +190,7 @@ $skipSplash = isset($_GET['nosplash']);
     <section class="section" id="team" aria-labelledby="teamHeading">
       <div class="section-head reveal">
         <div class="eyebrow">ABOUT THE TEAM</div>
-        <h2 id="teamHeading" class="section-title">Built by four builders</h2>
+        <h2 id="teamHeading" class="section-title" data-i18n="team_title">Built by four builders</h2>
       </div>
 
       <div class="team-grid">
@@ -227,6 +228,7 @@ $skipSplash = isset($_GET['nosplash']);
     </div>
   </footer>
 
+  <script src="/assets/exornet_i18n.js"></script>
   <script src="/assets/exornet.js"></script>
 </body>
 </html>

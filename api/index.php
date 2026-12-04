@@ -14,6 +14,7 @@ ini_set('display_errors', '0');
  */
 
 require_once dirname(__DIR__) . '/includes/_guard.php';
+require_once dirname(__DIR__) . '/includes/_i18n.php';
 require_once dirname(__DIR__) . '/includes/_engine.php';
 
 $unlockError = exr_handle_auth_actions();
@@ -50,6 +51,7 @@ if ($uri === '/api/overview') {
 if ($uri === '/api/chat' && $meth === 'POST') {
     $in       = exr_json_in();
     $mode     = (($in['mode'] ?? 'scam') === 'product') ? 'product' : 'scam';
+    $lang     = exr_normalize_lang((string)($in['lang'] ?? 'en'));
     $rawText  = trim((string)($in['message'] ?? ''));
     $hasImage = !empty($in['has_image']);
     $imgName  = trim((string)($in['image_name'] ?? ''));
@@ -80,12 +82,12 @@ if ($uri === '/api/chat' && $meth === 'POST') {
 
     // Conversational Intent Brain: handle greetings, questions, follow-ups, and cross-mode detection
     if (!$hasImage) {
-        $brain = exr_try_conversational_reply($pdo, $rawText, $mode, $userName, $history);
+        $brain = exr_try_conversational_reply($pdo, $rawText, $mode, $userName, $history, $lang);
         if (is_array($brain)) {
             if (!empty($brain['auto_route'])) {
                 $mode = $brain['auto_route'];
             } else {
-                exr_json_out(array_merge(['ok' => true, 'mode' => $mode], $brain));
+                exr_json_out(array_merge(['ok' => true, 'mode' => $mode, 'lang' => $lang], $brain));
             }
         }
     }
@@ -106,18 +108,25 @@ if ($uri === '/api/chat' && $meth === 'POST') {
         $pdo->prepare("INSERT INTO verification_logs (check_kind,channel,subject,verdict,risk_score,location,created_at) VALUES ('scam','web',?,?,?,'Web Chat',?)")
             ->execute([substr($parsed['sender'] ?: $pii['scrubbed_text'], 0, 80), $index['label'], $index['score'], gmdate('Y-m-d\TH:i:s\Z')]);
 
+        $guidance = [
+            'en' => $ai['guidance_en'] ?? exr_localized_guidance('en', 'scam', $index['score']),
+            'sn' => $ai['guidance_sn'] ?? exr_localized_guidance('sn', 'scam', $index['score']),
+            'nd' => $ai['guidance_nd'] ?? exr_localized_guidance('nd', 'scam', $index['score']),
+        ];
+        $guidance[$lang] = ($lang === 'en' || $lang === 'sn' || $lang === 'nd')
+            ? $guidance[$lang]
+            : exr_localized_guidance($lang, 'scam', $index['score']);
+
         exr_json_out([
             'ok' => true,
             'reply_type' => 'verdict',
             'mode' => 'scam',
+            'lang' => $lang,
+            'lang_label' => exr_supported_languages()[$lang] ?? 'English',
             'index' => $index,
             'signals' => $signals,
             'privacy_redactions' => (int)$pii['redactions_applied'],
-            'guidance' => [
-                'en' => $ai['guidance_en'] ?? $index['short'],
-                'sn' => $ai['guidance_sn'] ?? $index['short'],
-                'nd' => $ai['guidance_nd'] ?? $index['short'],
-            ],
+            'guidance' => $guidance,
             'safe_action' => $ai['safe_action'] ?? '',
             'meta' => ($ai['engine_mode'] ?? 'Exornet Fast Check') . ' • ' . ($ai['latency_ms'] ?? 5) . 'ms',
         ]);
@@ -148,20 +157,27 @@ if ($uri === '/api/chat' && $meth === 'POST') {
     $pdo->prepare("INSERT INTO verification_logs (check_kind,channel,subject,verdict,risk_score,location,created_at) VALUES ('product','web',?,?,?,'Web Chat',?)")
         ->execute([substr($label, 0, 80), $index['label'], $index['score'], gmdate('Y-m-d\TH:i:s\Z')]);
 
+    $guidance = [
+        'en' => $ai['guidance_en'] ?? exr_localized_guidance('en', 'product', $index['score']),
+        'sn' => $ai['guidance_sn'] ?? exr_localized_guidance('sn', 'product', $index['score']),
+        'nd' => $ai['guidance_nd'] ?? exr_localized_guidance('nd', 'product', $index['score']),
+    ];
+    $guidance[$lang] = ($lang === 'en' || $lang === 'sn' || $lang === 'nd')
+        ? $guidance[$lang]
+        : exr_localized_guidance($lang, 'product', $index['score']);
+
     exr_json_out([
         'ok' => true,
         'reply_type' => 'verdict',
         'mode' => 'product',
+        'lang' => $lang,
+        'lang_label' => exr_supported_languages()[$lang] ?? 'English',
         'product_label' => $label,
         'index' => $index,
         'signals' => $signals,
         'privacy_redactions' => 0,
         'scan_velocity' => $gate1['scan_velocity'],
-        'guidance' => [
-            'en' => $ai['guidance_en'] ?? $index['short'],
-            'sn' => $ai['guidance_sn'] ?? $index['short'],
-            'nd' => $ai['guidance_nd'] ?? $index['short'],
-        ],
+        'guidance' => $guidance,
         'safe_action' => $ai['safe_action'] ?? '',
         'meta' => ($ai['engine_mode'] ?? 'Exornet Fast Check') . ' • ' . ($ai['latency_ms'] ?? 5) . 'ms',
     ]);

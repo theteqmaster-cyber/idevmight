@@ -72,14 +72,15 @@
       </a>
 
       <nav class="nav-links" aria-label="Deck Navigation">
-        <a href="/demo" class="nav-item">Live Demo</a>
-        <a href="/video" class="nav-item">Video</a>
-        <a href="/deck" class="nav-item active">Slide Deck</a>
-        <a href="/?nosplash=1#team" class="nav-item">Team</a>
+        <a href="/demo" class="nav-item" data-i18n="nav_demo">Live Demo</a>
+        <a href="/video" class="nav-item" data-i18n="nav_video">Video</a>
+        <a href="/deck" class="nav-item active" data-i18n="nav_deck">Slide Deck</a>
+        <a href="/?nosplash=1#team" class="nav-item" data-i18n="nav_team">Team</a>
         <a href="https://github.com/theteqmaster-cyber/exornet" target="_blank" rel="noopener noreferrer" class="nav-item">GitHub ↗</a>
       </nav>
 
       <div class="nav-right">
+        <div id="langPickerMount"></div>
         <span id="deckTimer" class="timer-pill" onclick="toggleTimer()" title="Click to pause or resume">00:00 / 04:00</span>
         <button id="themeToggleBtn" class="icon-btn" aria-label="Toggle theme">
           <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
@@ -126,9 +127,9 @@
           <p>Paste a message, send a product code, or attach a screenshot/photo and get a color-coded likelihood index in seconds.</p>
         </div>
         <div class="s-box">
-          <div class="eyebrow">TRILINGUAL</div>
-          <h3>English, ChiShona &amp; IsiNdebele</h3>
-          <p>Short, calm guidance powered by deterministic checks and cached Cassava AI <strong>CAIMEx</strong> without burning tokens.</p>
+          <div class="eyebrow">INCLUSIVE BY DESIGN</div>
+          <h3>All 16 Official Languages</h3>
+          <p>Supports every constitutional language of Zimbabwe—from Shona, Ndebele, Tonga &amp; Venda to Kalanga, Shangani &amp; Sign Language Visual Mode.</p>
         </div>
         <div class="s-box">
           <div class="eyebrow">FUTURE ROADMAP</div>
@@ -181,8 +182,8 @@
         </div>
         <div class="s-box">
           <div class="eyebrow">DEMO 03</div>
-          <h3>Token-Frugal Trilingual AI</h3>
-          <p>Deterministic math runs first with SQLite caching—giving fast English, ChiShona &amp; IsiNdebele advice without burning tokens.</p>
+          <h3>16-Language Zero-Burn AI</h3>
+          <p>Deterministic math runs first with SQLite caching—delivering instant guidance across all 16 official Zimbabwean languages.</p>
         </div>
       </div>
       <a href="/demo" class="btn btn-primary">Launch Live Demo →</a>
@@ -229,6 +230,7 @@
     </div>
   </div>
 
+  <script src="/assets/exornet_i18n.js"></script>
   <script src="/assets/exornet.js"></script>
   <script>
     const slides = Array.from(document.querySelectorAll('.slide'));

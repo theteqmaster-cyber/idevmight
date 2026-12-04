@@ -165,15 +165,30 @@ def main() -> int:
         assert json.loads(p_tox)["index"]["color"] == "rose"
         print("[PASS 11/12] Natural product parsing distinguishes Genuine, Cloned QR, and MCAZ Cream.")
 
-        # 12. Team Vault unlock & clean reset
+        # 12. All 16 Official Languages of Zimbabwe Verified Across UI & /api/chat
+        i18n_js = (ROOT / "assets" / "exornet_i18n.js").read_text(encoding="utf-8")
+        all_16 = ["en", "sn", "nd", "ny", "bw", "kck", "kqz", "nmq", "ndc", "ts", "zsl", "st", "toi", "tn", "ve", "xh"]
+        for code in all_16:
+            assert f"code: '{code}'" in i18n_js, f"Missing lang in JS: {code}"
+            _, gr, _ = pub.req("/api/chat", method="POST", data={"mode": "scam", "lang": code, "message": "hi"})
+            _, vr, _ = pub.req("/api/chat", method="POST", data={
+                "mode": "scam", "lang": code, "message": "From +263779401882: Claim 100GB Starlink at econet-starlink-zw.xyz"
+            })
+            dg, dv = json.loads(gr), json.loads(vr)
+            assert dg["reply_type"] == "chat" and len(dg["text"]) > 10
+            assert dv["reply_type"] == "verdict" and code in dv["guidance"] and len(dv["guidance"][code]) > 10
+        assert 'id="langPickerMount"' in home and 'id="langPickerMount"' in h_demo and 'id="langPickerMount"' in h_vid and 'id="langPickerMount"' in h_deck
+        print("[PASS 12/13] All 16 official languages of Zimbabwe verified in globe switcher & /api/chat.")
+
+        # 13. Team Vault unlock & clean reset
         team = Client(base)
         cw, hw, _ = team.req("/warroom", method="POST", data={"gateway_password": "wish2026"},
                              headers={"Content-Type": "application/x-www-form-urlencoded"})
         assert cw == 200 and "EXORNET WAR-ROOM" in hw
         team.req("/api/reset", method="POST", data={})
-        print("[PASS 12/12] Private team vault unlock & clean DB reset verified.")
+        print("[PASS 13/13] Private team vault unlock & clean DB reset verified.")
 
-        print("\nALL 12/12 SMART EXORNET CHECKS PASSED 100%!")
+        print("\nALL 13/13 EXORNET 16-LANGUAGE & SMART-CHAT CHECKS PASSED 100%!")
         return 0
     finally:
         proc.terminate()
