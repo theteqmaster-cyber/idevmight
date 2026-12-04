@@ -54,51 +54,40 @@ if ($uri === '/api/chat' && $meth === 'POST') {
     $hasImage = !empty($in['has_image']);
     $imgName  = trim((string)($in['image_name'] ?? ''));
     $userName = substr(trim((string)($in['username'] ?? '')), 0, 28);
+    $history  = is_array($in['history'] ?? null) ? $in['history'] : [];
 
-    // Handle image-only upload gracefully without burning tokens
+    // Handle image-only upload gracefully as conversational prompt (no bogus score card)
     if ($rawText === '' && $hasImage) {
+        $who = $userName !== '' ? " {$userName}" : '';
         if ($mode === 'scam') {
-            $hint = $imgName !== '' ? "Got your screenshot ({$imgName})." : 'Got your screenshot.';
-            exr_json_out([
-                'ok' => true,
-                'mode' => 'scam',
-                'needs_detail' => true,
-                'index' => ['score' => 45, 'level' => 3, 'color' => 'amber', 'label' => 'Uncertain — Need Text', 'short' => 'Add the sender number or message text for a full score.'],
-                'signals' => [
-                    $hint,
-                    'Paste the sender number (e.g. +263... or 151) or any link shown in the image.',
-                ],
-                'privacy_redactions' => 0,
-                'guidance' => [
-                    'en' => 'Share the sender or a line from the screenshot and I will score it immediately.',
-                    'sn' => 'Nyora nhamba yakatumira kana mutsetse kubva pascreenshot ndikubatsire nekukasika.',
-                    'nd' => 'Faka inombolo ethumeleyo kumbe umzila osesithombeni ukuze ngihlole masinya.',
-                ],
-                'meta' => 'Exornet Fast Check • 0 tokens',
-            ]);
+            $msg = "Got your screenshot{$who}! Paste the sender number (e.g. +263... or 151) or a short line from the message so I can calculate its risk index.";
+        } else {
+            $msg = "Got your product photo{$who}! Type the barcode, batch code (e.g. MZ26-1104A), brand, or price you paid so I can check it.";
         }
-        $hint = $imgName !== '' ? "Got your product photo ({$imgName})." : 'Got your product photo.';
         exr_json_out([
             'ok' => true,
-            'mode' => 'product',
-            'needs_detail' => true,
-            'index' => ['score' => 42, 'level' => 3, 'color' => 'amber', 'label' => 'Uncertain — Need Code', 'short' => 'Add the barcode, batch code, or price for an exact check.'],
-            'signals' => [
-                $hint,
-                'Type the barcode digits, batch code (e.g. MZ26-1104A), or price you paid.',
-            ],
-            'privacy_redactions' => 0,
-            'guidance' => [
-                'en' => 'Send the barcode, batch code, or product name shown on the label to complete the check.',
-                'sn' => 'Tumira barcode, batch code, kana zita rechigadzirwa riri pabhodhoro tizviongorore.',
-                'nd' => 'Thumela i-barcode, i-batch code, kumbe igama lempahla ukuze siqinisekise.',
-            ],
-            'meta' => 'Exornet Fast Check • 0 tokens',
+            'reply_type' => 'chat',
+            'mode' => $mode,
+            'text' => $msg,
+            'suggestions' => ['Try a sample check'],
+            'meta' => 'Exornet Assistant • 0 tokens',
         ]);
     }
 
     if ($rawText === '') {
         exr_json_out(['ok' => false, 'error' => 'Please enter a message or attach an image.'], 400);
+    }
+
+    // Conversational Intent Brain: handle greetings, questions, follow-ups, and cross-mode detection
+    if (!$hasImage) {
+        $brain = exr_try_conversational_reply($pdo, $rawText, $mode, $userName, $history);
+        if (is_array($brain)) {
+            if (!empty($brain['auto_route'])) {
+                $mode = $brain['auto_route'];
+            } else {
+                exr_json_out(array_merge(['ok' => true, 'mode' => $mode], $brain));
+            }
+        }
     }
 
     if ($mode === 'scam') {
@@ -119,6 +108,7 @@ if ($uri === '/api/chat' && $meth === 'POST') {
 
         exr_json_out([
             'ok' => true,
+            'reply_type' => 'verdict',
             'mode' => 'scam',
             'index' => $index,
             'signals' => $signals,
@@ -137,12 +127,11 @@ if ($uri === '/api/chat' && $meth === 'POST') {
     $parsed = exr_parse_product_chat($rawText);
     $gate1  = exr_analyze_product($pdo, $parsed);
 
-    // If user typed something completely unrecognized with no barcode/batch/serial/brand/red-flag
     if ($gate1['risk_score'] === 0 && empty($gate1['matched_product']) && $parsed['barcode'] === '' && $parsed['batch_code'] === '' && $parsed['serial_code'] === '') {
         $gate1['risk_score'] = 44;
         $gate1['reasons'] = [
-            'No barcode, batch code, or registered product matched yet.',
-            'Try adding the 13-digit barcode, lot code (e.g. MZ26-1104A), or price paid.',
+            'No registered barcode or batch code matched yet.',
+            'Add the 13-digit barcode, lot code (e.g. MZ26-1104A), or price paid for a sharper check.',
         ];
     }
 
@@ -152,7 +141,7 @@ if ($uri === '/api/chat' && $meth === 'POST') {
 
     $signals = array_slice($gate1['reasons'], 0, 3);
     if ($hasImage) {
-        array_unshift($signals, 'Product image attached and logged with your details.');
+        array_unshift($signals, 'Product photo received alongside your details.');
         $signals = array_slice($signals, 0, 3);
     }
 
@@ -161,6 +150,7 @@ if ($uri === '/api/chat' && $meth === 'POST') {
 
     exr_json_out([
         'ok' => true,
+        'reply_type' => 'verdict',
         'mode' => 'product',
         'product_label' => $label,
         'index' => $index,

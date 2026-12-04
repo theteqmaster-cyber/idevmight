@@ -165,8 +165,18 @@
     let attachedDataUrl = '';
     let msgCounter = 0;
     const msgStore = {};
+    let chatHistory = [];
 
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function applyModeChrome(mode) {
+      activeMode = mode;
+      document.getElementById('chatModeLabel').textContent = mode === 'scam' ? 'Verify a Scam / Message' : 'Verify a Product';
+      document.getElementById('switchModeBtn').textContent = mode === 'scam' ? 'Switch to Product' : 'Switch to Scam';
+      document.getElementById('chatInput').placeholder = mode === 'scam'
+        ? 'Paste a suspicious message, ask a question, or attach a screenshot...'
+        : 'Type a barcode, batch code, product details, or attach a photo...';
+    }
 
     function showStage(name) {
       ['Welcome', 'Chooser', 'Chat'].forEach(s => {
@@ -196,20 +206,16 @@
     }
 
     function openChat(mode) {
-      activeMode = mode;
+      applyModeChrome(mode);
       clearAttachment();
-      document.getElementById('chatModeLabel').textContent = mode === 'scam' ? 'Verify a Scam / Message' : 'Verify a Product';
-      document.getElementById('switchModeBtn').textContent = mode === 'scam' ? 'Switch to Product' : 'Switch to Scam';
-      document.getElementById('chatInput').placeholder = mode === 'scam'
-        ? 'Paste a suspicious message or attach a screenshot...'
-        : 'Type a barcode, batch code, serial, or attach a product photo...';
+      chatHistory = [];
 
       const stream = document.getElementById('chatStream');
       stream.innerHTML = '';
       const who = userName ? `Hi ${esc(userName)}! ` : 'Hi there! ';
       const intro = mode === 'scam'
-        ? `${who}Paste any suspicious message or attach a screenshot. I will show you a quick color-coded risk index.`
-        : `${who}Share a barcode, batch code, hologram serial, or snap a photo of the drink, cream, or medicine to check it.`;
+        ? `${who}Paste any suspicious message, attach a screenshot, or ask me about EcoCash & Econet scams.`
+        : `${who}Share a barcode, batch code, hologram serial, or tell me about the drink, cream, or medicine you bought.`;
 
       stream.insertAdjacentHTML('beforeend', `
         <div class="msg-row bot">
@@ -233,6 +239,17 @@
     function useSample(idx) {
       const list = activeMode === 'scam' ? SCAM_SAMPLES : PROD_SAMPLES;
       document.getElementById('chatInput').value = list[idx].text;
+      sendMessage();
+    }
+
+    function handleSuggestion(label) {
+      const low = label.toLowerCase();
+      if (low.includes('try a sample')) { useSample(0); return; }
+      if (low.includes('starlink promo')) { applyModeChrome('scam'); useSample(0); return; }
+      if (low.includes('mazoe 2l')) { applyModeChrome('product'); useSample(0); return; }
+      if (low.includes('switch to product')) { openChat('product'); return; }
+      if (low.includes('switch to scam')) { openChat('scam'); return; }
+      document.getElementById('chatInput').value = label;
       sendMessage();
     }
 
@@ -321,8 +338,11 @@
         message: text,
         username: userName,
         has_image: !!attachedFile,
-        image_name: attachedFile ? attachedFile.name : ''
+        image_name: attachedFile ? attachedFile.name : '',
+        history: chatHistory.slice(-6)
       };
+
+      chatHistory.push({ role: 'user', text: text || `[Image: ${payload.image_name}]` });
 
       input.value = '';
       input.style.height = '40px';
@@ -330,7 +350,7 @@
       document.getElementById('quickPrompts').innerHTML = '';
 
       const id = ++msgCounter;
-      stream.insertAdjacentHTML('beforeend', `<div class="msg-row bot"><div class="bot-bubble" id="bot-${id}" style="color:var(--text-2);">Checking...</div></div>`);
+      stream.insertAdjacentHTML('beforeend', `<div class="msg-row bot"><div class="bot-bubble" id="bot-${id}" style="color:var(--text-2);">Thinking...</div></div>`);
       stream.scrollTop = stream.scrollHeight;
 
       const btn = document.getElementById('sendBtn');
@@ -344,9 +364,34 @@
         const data = await res.json();
         const card = document.getElementById('bot-' + id);
         if (data.ok) {
-          msgStore[id] = { data, lang: 'en' };
           card.style.color = '';
-          card.innerHTML = buildBotCardHtml(id, data, 'en');
+          if (data.switch_mode) {
+            applyModeChrome(data.switch_mode);
+          } else if (data.mode && data.mode !== activeMode) {
+            applyModeChrome(data.mode);
+          }
+
+          if (data.reply_type === 'chat') {
+            const sugHtml = (data.suggestions && data.suggestions.length)
+              ? `<div class="chips" style="margin:0.75rem 0 0;">${data.suggestions.map(s => `<button type="button" class="chip" style="min-height:32px;font-size:0.76rem;" onclick="handleSuggestion(${JSON.stringify(s).replace(/"/g, '&quot;')})">${esc(s)}</button>`).join('')}</div>`
+              : '';
+            card.innerHTML = `<div>${esc(data.text)}</div>${sugHtml}`;
+            chatHistory.push({ role: 'bot', text: data.text });
+          } else {
+            msgStore[id] = { data, lang: 'en' };
+            card.innerHTML = buildBotCardHtml(id, data, 'en');
+            chatHistory.push({
+              role: 'bot',
+              text: `${data.index.label} (${data.index.score}/100)`,
+              verdict: {
+                score: data.index.score,
+                label: data.index.label,
+                signals: data.signals,
+                guidance: data.guidance,
+                safe_action: data.safe_action
+              }
+            });
+          }
         } else {
           card.textContent = data.error || 'Could not complete check. Please try again.';
         }

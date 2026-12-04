@@ -308,28 +308,34 @@ function exr_analyze_scam(PDO $pdo, string $message, string $sender = ''): array
         $reasons[] = "Fake official EcoCash/Econet alert sent from personal mobile SIM ({$sndNorm}) instead of shortcodes 151 / 114 / 111.";
     }
 
-    if (preg_match('/\b(send|share|reply\s+with|confirm|verify|enter|tumira|nyora|udza|thumela|tshela)\b.{0,35}\b(pin|otp|one[-\s]?time|secret\s+code|ikhodi)\b/i', $message)) {
+    if (preg_match('/\b(send|share|reply\s+with|confirm|verify|enter|give|tell|ask(?:ed|ing)?|want(?:s|ed)?|read\s+out|tumira|nyora|udza|thumela|tshela)\b.{0,45}\b(pin|otp|one[-\s]?time|secret\s+code|verification\s+code|ikhodi)\b/i', $message)) {
         $risk += 62;
         $flags[] = 'PIN_OTP_HARVEST';
-        $reasons[] = 'Requests your secret PIN or OTP. Econet, EcoCash, and ZRP never ask for your PIN or OTP.';
+        $reasons[] = 'Asks for your secret PIN or OTP — Econet and EcoCash never request these.';
+    }
+
+    if (preg_match('/\b(called|calling|texted|messaged|claiming|pretending|said\s+they\s+are)\b.{0,45}\b(econet|ecocash|customer\s+care|support|bank|zrp|police)\b/i', $message)) {
+        $risk += 34;
+        $flags[] = 'IMPERSONATION_CLAIM';
+        $reasons[] = 'Caller or sender claims to be official support — always verify via 111 or 114.';
     }
 
     if (preg_match('/\*\s*15[01]\s*\*[0-9*]{5,}#/', $message, $um)) {
         $risk += 55;
         $flags[] = 'DISGUISED_USSD_TRANSFER';
-        $reasons[] = "Contains a pre-filled USSD transfer/cashout string ({$um[0]}) designed to trick you into authorizing a debit.";
+        $reasons[] = "Contains a pre-filled USSD transfer string ({$um[0]}) that can debit your wallet.";
     }
 
-    if (preg_match('/\b(makorokoto|congratulations|lucky\s+winner|you\s+have\s+won|unlimited\s+starlink|100gb|50gb|instant\s+ecocash\s+loan|registration\s+fee|processing\s+fee)\b/i', $message)) {
-        $risk += 42;
+    if (preg_match('/\b(makorokoto|congratulations|lucky\s+winner|you\s+have\s+won|won\s+(?:a|usd|\$)|free\s+(?:data|iphone|money|loan)|unlimited\s+starlink|100gb|50gb|instant\s+ecocash\s+loan|registration\s+fee|processing\s+fee|upfront\s+fee|activation\s+fee|send\s+\$?\d+\s+to\s+(?:claim|receive|unlock))\b/i', $message)) {
+        $risk += 44;
         $flags[] = 'PROMO_OR_FEE_BAIT';
-        $reasons[] = 'Uses classic prize, cheap Starlink/data bundle, or upfront loan-fee bait used by Zimbabwean phishing rings.';
+        $reasons[] = 'Uses prize, cheap-data/Starlink, or upfront-fee bait typical of local phishing rings.';
     }
 
-    if (preg_match('/\b(sent\s+by\s+mistake|wrong\s+number\s+please\s+reverse|account\s+will\s+be\s+blocked|sim\s+swap\s+verification\s+urgent|isavharwe)\b/i', $message)) {
+    if (preg_match('/\b(sent\s+(?:money\s+)?by\s+mistake|wrong\s+number|please\s+reverse|refund\s+me|account\s+will\s+be\s+blocked|line\s+will\s+be\s+blocked|sim\s+swap|urgent(?:ly)?|before\s+midnight|within\s+\d+\s+(?:min|hour)|isavharwe)\b/i', $message)) {
         $risk += 34;
         $flags[] = 'URGENCY_COERCION';
-        $reasons[] = 'Applies artificial urgency or "wrong transfer" reversal pressure — check your real wallet balance via *151# first.';
+        $reasons[] = 'Creates urgency or reversal pressure — check your real balance via *151# first.';
     }
 
     // Extract & inspect URLs
@@ -390,7 +396,7 @@ function exr_analyze_scam(PDO $pdo, string $message, string $sender = ''): array
         $verdict = 'LOW_RISK';
         $badge = 'NO KNOWN SCAM SIGNATURES DETECTED';
         if (empty($reasons)) {
-            $reasons[] = 'No phishing domains, USSD debit traps, sender spoofing, or PIN-harvesting patterns detected.';
+            $reasons[] = 'Sender and wording match normal patterns with no known red flags.';
         }
     }
 
@@ -518,7 +524,7 @@ function exr_analyze_product(PDO $pdo, array $in): array {
         $flags[] = 'DECEPTIVE_MCAZ_LOGO_CLAIM';
         $reasons[] = 'Prints "MCAZ Approved" marketing claim on general cosmetic/drink — flagged under MCAZ unauthorized logo warnings.';
     }
-    if (preg_match('/\b(loose\s+cap|broken\s+seal|glued\s+cap|saccharin|chemical\s+taste|blurry\s+label|skin\s+burn|rash)\b/i', $blob)) {
+    if (preg_match('/\b(loose\s+cap|cap\s+(?:is|was|feels?)\s+loose|broken\s+seal|seal\s+(?:is|was)\s+broken|glued\s+cap|saccharin|chemical\s+taste|weird\s+taste|bitter\s+taste|blurry\s+label|blurry\s+print|skin\s+burn|burns?\s+my\s+skin|rash)\b/i', $blob)) {
         $risk += 40;
         $flags[] = 'PHYSICAL_ADULTERATION_SIGNAL';
         $reasons[] = 'Physical seal tampering, blurry packaging print, or adverse chemical taste/skin reaction reported.';
@@ -596,7 +602,7 @@ function exr_parse_product_chat(string $text): array {
         $batch = strtoupper($m[1]);
     }
     $price = '';
-    if (preg_match('/(?:\$|USD\s*)(\d+(?:\.\d{1,2})?)/i', $text, $m)) {
+    if (preg_match('/(?:\$|USD\s*|for\s+\$?)(\d+(?:\.\d{1,2})?)/i', $text, $m)) {
         $price = $m[1];
     }
     $cat = 'beverage';
@@ -609,16 +615,243 @@ function exr_parse_product_chat(string $text): array {
         if (stripos($text, $city) !== false) { $loc = $city; break; }
     }
 
+    $prodName = '';
+    foreach (['Mazoe', 'Coca-Cola', 'Coke', 'Nivea', 'Pfuko', 'Maheu', 'Huletts', 'Paracetamol'] as $known) {
+        if (stripos($text, $known) !== false) { $prodName = ($known === 'Coke' ? 'Coca-Cola' : $known); break; }
+    }
+
     return [
         'barcode'      => $bc,
         'batch_code'   => $batch,
         'serial_code'  => $serial,
-        'product_name' => $text,
+        'product_name' => $prodName,
         'price_usd'    => $price,
         'category'     => $cat,
         'location'     => $loc,
         'notes'        => $text,
     ];
+}
+
+// ── Conversational Intent Brain (Separates Chat/Questions From Real Checks) ───────
+function exr_caimex_chat_reply(PDO $pdo, string $prompt, string $mode, array $history = []): ?string {
+    $apiKey = exr_env('CAIMEX_API_KEY', '');
+    if ($apiKey === '' || $apiKey === 'your_caimex_api_key_here') return null;
+
+    $baseUrl = rtrim(exr_env('CAIMEX_BASE_URL', 'https://api.caimex.ai/v1'), '/');
+    $model   = exr_env('CAIMEX_FAST_MODEL', 'deepseek-v4-flash');
+    $ckey    = hash('sha256', 'chat_v1|' . $mode . '|' . strtolower(trim($prompt)));
+
+    $cst = $pdo->prepare("SELECT payload_json FROM ai_cache WHERE cache_key=? LIMIT 1");
+    $cst->execute([$ckey]);
+    if ($row = $cst->fetch()) {
+        $c = json_decode($row['payload_json'], true);
+        if (!empty($c['text'])) return (string)$c['text'];
+    }
+
+    $msgs = [[
+        'role' => 'system',
+        'content' => 'You are Exornet, a warm, concise consumer-safety assistant for Zimbabwe helping people spot mobile-wallet scams and counterfeit drinks, cosmetics, or medicines. Reply in 1 to 2 short friendly sentences (under 35 words). Never write long paragraphs.'
+    ]];
+    foreach (array_slice($history, -3) as $h) {
+        if (!empty($h['role']) && !empty($h['text'])) {
+            $msgs[] = ['role' => ($h['role'] === 'user' ? 'user' : 'assistant'), 'content' => substr((string)$h['text'], 0, 220)];
+        }
+    }
+    $msgs[] = ['role' => 'user', 'content' => substr($prompt, 0, 260)];
+
+    $payload = json_encode(['model' => $model, 'temperature' => 0.35, 'messages' => $msgs]);
+    $endpoint = $baseUrl . '/chat/completions';
+    $resp = false;
+    $code = 0;
+
+    if (function_exists('curl_init')) {
+        $ch = curl_init($endpoint);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $apiKey],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 4,
+        ]);
+        $resp = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+    } elseif (ini_get('allow_url_fopen')) {
+        $ctx = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/json\r\nAuthorization: Bearer {$apiKey}\r\n",
+                'content' => $payload,
+                'timeout' => 4,
+                'ignore_errors' => true,
+            ],
+        ]);
+        $fp = @fopen($endpoint, 'rb', false, $ctx);
+        if ($fp) {
+            $resp = stream_get_contents($fp);
+            $meta = stream_get_meta_data($fp);
+            fclose($fp);
+            $hdrs = $meta['wrapper_data'] ?? [];
+            if (!empty($hdrs[0]) && preg_match('/\s(\d{3})\s/', (string)$hdrs[0], $hm)) $code = (int)$hm[1];
+        }
+    }
+
+    if ($code === 200 && $resp) {
+        $d = json_decode($resp, true);
+        $txt = trim((string)($d['choices'][0]['message']['content'] ?? ''));
+        if ($txt !== '') {
+            $pdo->prepare("INSERT OR REPLACE INTO ai_cache VALUES (?,?,?)")
+                ->execute([$ckey, json_encode(['text' => $txt], JSON_UNESCAPED_UNICODE), time()]);
+            return $txt;
+        }
+    }
+    return null;
+}
+
+function exr_try_conversational_reply(PDO $pdo, string $text, string $mode, string $userName, array $history = []): ?array {
+    $t = trim($text);
+    $low = strtolower(preg_replace('/[!?.]+$/', '', $t));
+    $namePrefix = $userName !== '' ? " {$userName}" : '';
+    $words = preg_split('/\s+/', $low, -1, PREG_SPLIT_NO_EMPTY);
+    $wc = count($words);
+
+    // 1. Greetings (English, ChiShona, IsiNdebele)
+    if (preg_match('/^(hi|hey|hello|heyy+|hie|yo|sup|hola|good\s+(morning|afternoon|evening)|how\s+are\s+you|how\s+zit|howzit|whats\s*up|what\'?s\s*up)$/i', $low)) {
+        $reply = ($mode === 'scam')
+            ? "Hey{$namePrefix}! Paste any suspicious SMS, link, or +263 number—or tell me what happened and I'll check the risk for you."
+            : "Hey{$namePrefix}! Share a barcode, batch code, hologram serial, or tell me about the drink, cream, or medicine you want to verify.";
+        return ['reply_type' => 'chat', 'text' => $reply, 'suggestions' => $mode === 'scam'
+            ? ['Check a Starlink promo SMS', 'How do EcoCash scams work?', 'Switch to Product Check']
+            : ['Check Mazoe 2L (Genuine)', 'How to spot fake drinks?', 'Switch to Scam Check']];
+    }
+    if (preg_match('/^(mhoro|mhoroi|makadii|wakadii|ndeipi|maswera\s+sei|mangwanani)$/i', $low)) {
+        $reply = ($mode === 'scam')
+            ? "Mhoro{$namePrefix}! Ndakagadzirira kukubatsira. Tumira meseji, nhamba, kana link iri kukupa fungidziro ndikutarisire."
+            : "Mhoro{$namePrefix}! Tumira barcode, batch code, kana zita rechigadzirwa chaunoda kuongorora.";
+        return ['reply_type' => 'chat', 'text' => $reply, 'suggestions' => ['Try a sample check']];
+    }
+    if (preg_match('/^(sawubona|salibonani|kunjani|linjani|unjani|livuke\s+njani)$/i', $low)) {
+        $reply = ($mode === 'scam')
+            ? "Sawubona{$namePrefix}! Thumela umlayezo, inombolo, kumbe i-link ekusolisayo ukuze ngiyihlole masinya."
+            : "Sawubona{$namePrefix}! Faka i-barcode, i-batch code, kumbe igama lempahla ofuna ukuyihlola.";
+        return ['reply_type' => 'chat', 'text' => $reply, 'suggestions' => ['Try a sample check']];
+    }
+
+    // 2. Polite acknowledgements / thanks / goodbye
+    if (preg_match('/^(thanks|thank\s+you|thx|ty|tatenda|waita\s+basa|ngiyabonga|siyabonga|cool|ok|okay|nice|great|awesome|got\s+it|alright|bye|goodbye)$/i', $low)) {
+        return [
+            'reply_type' => 'chat',
+            'text' => "You're welcome{$namePrefix}! Drop another message, product code, or question whenever you need a quick check.",
+            'suggestions' => [],
+        ];
+    }
+
+    // 3. Identity, team & capabilities questions
+    if (preg_match('/\b(who\s+are\s+you|what\s+are\s+you|what\s+is\s+exornet|what\s+can\s+you\s+do|how\s+does\s+this\s+work|help\s+me|^help$)\b/i', $low)) {
+        return [
+            'reply_type' => 'chat',
+            'text' => "I'm Exornet—your quick safety checker for Zimbabwe. Paste any suspicious EcoCash/Econet SMS, link, or caller story, or share a product's barcode, batch code, or price to get a color-coded likelihood index.",
+            'suggestions' => ['How do EcoCash scams work?', 'How to spot fake drinks?'],
+        ];
+    }
+    if (preg_match('/\b(who\s+(?:built|made|created)\s+(?:you|this|exornet)|your\s+team|team\s+members)\b/i', $low)) {
+        return [
+            'reply_type' => 'chat',
+            'text' => 'Exornet was built by Mphathisi Ndlovu (Team Leader), Vongai Mukwakwambi, Siyabonga Khumalo, and Denise Ncube to bring digital trust and product quality back to Zimbabwe.',
+            'suggestions' => [],
+        ];
+    }
+
+    // 4. Mode switch requests inside chat
+    if ($mode === 'scam' && preg_match('/\b(switch\s+to\s+product|verify\s+a?\s*product|check\s+a?\s*(?:drink|product|lotion|cream|medicine))\b/i', $low)) {
+        return ['reply_type' => 'chat', 'switch_mode' => 'product', 'text' => 'Switching you to Product Check! Send a barcode, batch code, hologram serial, or tell me what you bought.', 'suggestions' => []];
+    }
+    if ($mode === 'product' && preg_match('/\b(switch\s+to\s+scam|verify\s+a?\s*scam|check\s+a?\s*(?:message|sms|scam|link))\b/i', $low)) {
+        return ['reply_type' => 'chat', 'switch_mode' => 'scam', 'text' => 'Switching you to Scam Check! Paste the message, number, or link you want me to look at.', 'suggestions' => []];
+    }
+
+    // 5. Educational safety tips
+    if (preg_match('/\b(how\s+(?:do|to)\s+(?:spot|avoid|know|check).*?(?:scam|ecocash|econet|phishing)|ecocash\s+scams?\s+work)\b/i', $low)) {
+        return [
+            'reply_type' => 'chat',
+            'text' => 'Three fast checks: 1) Official EcoCash/Econet alerts come from 151, 114, or 111—not personal +263 numbers. 2) Never share your PIN or OTP. 3) Always confirm your real balance via *151# before reversing any "mistake" transfer.',
+            'suggestions' => ['Try a sample check'],
+        ];
+    }
+    if (preg_match('/\b(how\s+(?:do|to)\s+(?:spot|avoid|know|check).*?(?:fake|counterfeit|mazoe|drink|cosmetic|cream|product))\b/i', $low)) {
+        return [
+            'reply_type' => 'chat',
+            'text' => 'Look for four clues: a loose or glued cap seal, blurry printing, a price far below normal retail, or a cosmetic claiming "MCAZ Approved" while listing hydroquinone or mercury. You can paste its barcode or batch code here anytime.',
+            'suggestions' => ['Try a sample check'],
+        ];
+    }
+
+    // 6. Contextual follow-ups referencing the previous bot check ("why?", "what should i do?", "in shona", "in ndebele")
+    $lastVerdict = null;
+    for ($i = count($history) - 1; $i >= 0; $i--) {
+        if (($history[$i]['role'] ?? '') === 'bot' && !empty($history[$i]['verdict'])) {
+            $lastVerdict = $history[$i]['verdict'];
+            break;
+        }
+    }
+    if ($lastVerdict !== null) {
+        if (preg_match('/^(why|explain|tell\s+me\s+more|how\s+come|really)\??$/i', $low)) {
+            $reasons = implode(' ', array_slice($lastVerdict['signals'] ?? [], 0, 2));
+            return [
+                'reply_type' => 'chat',
+                'text' => "Here's why that scored {$lastVerdict['score']}/100 ({$lastVerdict['label']}): {$reasons}",
+                'suggestions' => ['What should I do?', 'Explain in Shona'],
+            ];
+        }
+        if (preg_match('/\b(what\s+should\s+i\s+do|next\s+step|is\s+it\s+safe)\b/i', $low)) {
+            $act = $lastVerdict['safe_action'] ?: ($lastVerdict['guidance']['en'] ?? 'Verify independently before taking action.');
+            return ['reply_type' => 'chat', 'text' => $act, 'suggestions' => []];
+        }
+        if (preg_match('/\b(shona|chishona)\b/i', $low) && !empty($lastVerdict['guidance']['sn'])) {
+            return ['reply_type' => 'chat', 'text' => $lastVerdict['guidance']['sn'], 'suggestions' => []];
+        }
+        if (preg_match('/\b(ndebele|isindebele)\b/i', $low) && !empty($lastVerdict['guidance']['nd'])) {
+            return ['reply_type' => 'chat', 'text' => $lastVerdict['guidance']['nd'], 'suggestions' => []];
+        }
+    }
+
+    // 7. Detect whether input actually contains ANYTHING verifiable for this mode
+    $hasPhone   = (bool)preg_match('/(\+?263\s?7\d|\b07[1378]\d{7}\b|\b151\b|\b114\b|\b111\b)/', $t);
+    $hasUrl     = (bool)preg_match('#(https?://|www\.|[a-z0-9-]+\.(?:xyz|top|click|site|shop|vip|co\.zw|com|org|net))#i', $t);
+    $hasUssd    = (bool)preg_match('/\*\s*15[01]\s*\*/', $t);
+    $hasScamCue = (bool)preg_match('/\b(econet|ecocash|starlink|pin|otp|cash[-\s]?in|transfer|reverse|won|winner|promo|loan|fee|approval\s+code|sim\s+swap|sms|message|link|caller|called|scam|blocked|receipt|mukuru|innbucks)\b/i', $t);
+    $hasProdCue = (bool)preg_match('/(\b\d{8,13}\b|\bEXR-|\b(?:MZ|DLT|NV|PFK|THZ|MCP|CC|GLOW)[A-Z0-9]*-|mazoe|coca|coke|nivea|pfuko|maheu|huletts|paracetamol|drink|juice|bottle|soda|cream|lotion|cosmetic|medicine|tablet|sugar|batch|barcode|serial|hologram|seal|cap|mcaz|hydroquinone|mercury|tuck[-\s]?shop|mbare)/i', $t);
+
+    if ($mode === 'scam' && !$hasPhone && !$hasUrl && !$hasUssd && !$hasScamCue) {
+        if ($hasProdCue) {
+            return ['auto_route' => 'product'];
+        }
+        // Short gibberish / casual chat -> try live CAIMEx briefly if key set, else smart clarifying prompt
+        if ($wc >= 3 && ($liveTxt = exr_caimex_chat_reply($pdo, $t, $mode, $history))) {
+            return ['reply_type' => 'chat', 'text' => $liveTxt, 'suggestions' => []];
+        }
+        return [
+            'reply_type' => 'chat',
+            'text' => "I didn't spot a message, link, or phone number to check yet. Paste the SMS you received—or describe what the sender asked you to do—and I'll give you a color risk index.",
+            'suggestions' => ['Try a sample check', 'How do EcoCash scams work?'],
+        ];
+    }
+
+    if ($mode === 'product' && !$hasProdCue) {
+        if ($hasPhone || $hasUrl || $hasUssd || $hasScamCue) {
+            return ['auto_route' => 'scam'];
+        }
+        if ($wc >= 3 && ($liveTxt = exr_caimex_chat_reply($pdo, $t, $mode, $history))) {
+            return ['reply_type' => 'chat', 'text' => $liveTxt, 'suggestions' => []];
+        }
+        return [
+            'reply_type' => 'chat',
+            'text' => "Tell me a bit more about the item—like the brand (e.g. Mazoe, Nivea), barcode, batch code, hologram serial, or price paid—and I'll score its authenticity risk.",
+            'suggestions' => ['Try a sample check', 'How to spot fake drinks?'],
+        ];
+    }
+
+    return null;
 }
 
 // ── Gate 2: Token-Frugal Sovereign CAIMEx Router (Cached + Instant Failsafe) ──────
@@ -740,9 +973,9 @@ function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1):
         }
         return [
             'safe_action' => 'Looks normal—still never share your EcoCash PIN with anyone.',
-            'guidance_en' => 'No known phishing links, sender spoofing, or PIN-harvesting patterns spotted.',
-            'guidance_sn' => 'Hapana zviratidzo zvembavha kana link yenhema zvaonekwa pameseji iyi.',
-            'guidance_nd' => 'Akukho zimpawu zomkhonyovu kumbe link embi ezibonakeleyo kulomlayezo.',
+            'guidance_en' => 'Looks safe to read—just remember never to share your EcoCash PIN or OTP.',
+            'guidance_sn' => 'Meseji iyi inoratidza yakachengeteka—asi usambofa wakapa munhu PIN kana OTP yako.',
+            'guidance_nd' => 'Umlayezo lo ukhanya uphephile—kodwa ungaze unike muntu i-PIN kumbe i-OTP yakho.',
             'engine_mode' => 'Exornet Fast Check',
             'model_used'  => $fastModel,
             'latency_ms'  => $ms,

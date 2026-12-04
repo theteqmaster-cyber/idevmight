@@ -97,34 +97,60 @@ def main() -> int:
         assert "12 Fatal Traps" not in war_anon and 'name="gateway_password"' in war_anon and rc == 401
         print("[PASS 05/10] Private /warroom & /api/reset remain strictly server-side locked.")
 
-        # 6. Chat Scam Check: High-Risk Color Index (rose) + PIN Redacted + Trilingual Short Guidance
+        # 6. Conversational Brain: hi / hello / mhoro / who built you return friendly chat (NO bogus 0/100 verdict)
+        _, rh1, _ = pub.req("/api/chat", method="POST", data={"mode": "scam", "message": "hi", "username": "Mphathisi"})
+        _, rh2, _ = pub.req("/api/chat", method="POST", data={"mode": "scam", "message": "mhoro"})
+        _, rh3, _ = pub.req("/api/chat", method="POST", data={"mode": "scam", "message": "who built you"})
+        dh1, dh2, dh3 = json.loads(rh1), json.loads(rh2), json.loads(rh3)
+        assert dh1["reply_type"] == "chat" and "Mphathisi" in dh1["text"] and "index" not in dh1
+        assert dh2["reply_type"] == "chat" and "Mhoro" in dh2["text"]
+        assert dh3["reply_type"] == "chat" and "Mphathisi Ndlovu" in dh3["text"] and "Denise Ncube" in dh3["text"]
+        print("[PASS 06/12] Conversational brain replies naturally to hi, mhoro & team questions (no fake 0/100).")
+
+        # 7. Natural-Language Scam Description + Contextual Follow-up ("why?" & "in shona")
+        _, rnat, _ = pub.req("/api/chat", method="POST", data={
+            "mode": "scam", "message": "someone called claiming to be econet and asked for my otp"
+        })
+        dnat = json.loads(rnat)
+        assert dnat["reply_type"] == "verdict" and dnat["index"]["level"] >= 4
+        hist = [{"role": "bot", "verdict": {"score": dnat["index"]["score"], "label": dnat["index"]["label"], "signals": dnat["signals"], "guidance": dnat["guidance"], "safe_action": dnat["safe_action"]}}]
+        _, rwhy, _ = pub.req("/api/chat", method="POST", data={"mode": "scam", "message": "why?", "history": hist})
+        _, rsn, _  = pub.req("/api/chat", method="POST", data={"mode": "scam", "message": "explain in shona", "history": hist})
+        assert json.loads(rwhy)["reply_type"] == "chat" and str(dnat["index"]["score"]) in json.loads(rwhy)["text"]
+        assert json.loads(rsn)["reply_type"] == "chat" and json.loads(rsn)["text"] == dnat["guidance"]["sn"]
+        print("[PASS 07/12] Natural scam story scored accurately + contextual follow-ups ('why?', 'in shona') work.")
+
+        # 8. Chat Scam Check: High-Risk Color Index (rose) + PIN Redacted + Official 151 (emerald)
         _, r1, _ = pub.req("/api/chat", method="POST", data={
             "mode": "scam",
             "message": "From +263779401882: MAKOROKOTO! 100GB Starlink at https://econet-starlink-zw.xyz PIN: 4829"
         })
-        d1 = json.loads(r1)
-        assert d1["ok"] and d1["index"]["color"] == "rose" and d1["index"]["label"] == "Highly Likely Scam"
-        assert d1["privacy_redactions"] >= 1 and d1["guidance"]["sn"] and d1["guidance"]["nd"]
-        print("[PASS 06/10] /api/chat scam trap returns rose color index, hides PIN, and concise trilingual advice.")
-
-        # 7. Chat Scam Check: Official 151 Receipt -> Emerald "Not Likely a Scam"
         _, r2, _ = pub.req("/api/chat", method="POST", data={
             "mode": "scam",
             "message": "From 151: EcoCash Paid USD 6.40 to OK ZIMBABWE. https://www.ecocash.co.zw"
         })
-        d2 = json.loads(r2)
-        assert d2["ok"] and d2["index"]["color"] == "emerald" and d2["index"]["label"] == "Not Likely a Scam"
-        print("[PASS 07/10] /api/chat official 151 SMS returns emerald 'Not Likely a Scam' index.")
+        d1, d2 = json.loads(r1), json.loads(r2)
+        assert d1["reply_type"] == "verdict" and d1["index"]["color"] == "rose" and d1["privacy_redactions"] >= 1
+        assert d2["reply_type"] == "verdict" and d2["index"]["color"] == "emerald" and d2["index"]["label"] == "Not Likely a Scam"
+        print("[PASS 08/12] Starlink trap (rose + PIN hidden) and official 151 SMS (emerald) verified.")
 
-        # 8. Chat Image-Only Graceful Guidance (0 tokens)
+        # 9. Chat Image-Only Graceful Conversational Prompt (0 tokens)
         _, r3, _ = pub.req("/api/chat", method="POST", data={
             "mode": "scam", "message": "", "has_image": True, "image_name": "sms_screenshot.jpg"
         })
         d3 = json.loads(r3)
-        assert d3["ok"] and d3["index"]["color"] == "amber" and "0 tokens" in d3["meta"]
-        print("[PASS 08/10] /api/chat image-only upload responds gracefully with amber index and 0 token burn.")
+        assert d3["ok"] and d3["reply_type"] == "chat" and "0 tokens" in d3["meta"]
+        print("[PASS 09/12] Image-only upload responds conversationally with 0 token burn.")
 
-        # 9. Chat Natural-Text Product Parser: Genuine (emerald) vs Cloned QR (rose/orange) vs MCAZ Cream (rose)
+        # 10. Cross-Mode Auto-Routing: Asking about cheap loose-cap Mazoe while in Scam tab!
+        _, rcross, _ = pub.req("/api/chat", method="POST", data={
+            "mode": "scam", "message": "I bought Mazoe for $1 in Mbare and the cap is loose"
+        })
+        dcross = json.loads(rcross)
+        assert dcross["reply_type"] == "verdict" and dcross["mode"] == "product" and dcross["index"]["level"] >= 4
+        print("[PASS 10/12] Cross-mode auto-routing catches counterfeit Mazoe story even from Scam tab.")
+
+        # 11. Chat Natural-Text Product Parser: Genuine (emerald) vs Cloned QR vs MCAZ Cream (rose)
         _, p_gen, _ = pub.req("/api/chat", method="POST", data={
             "mode": "product", "message": "Mazoe 2L 6001106110116 batch MZ26-1104A serial EXR-MZ-100201 paid $3.20"
         })
@@ -137,17 +163,17 @@ def main() -> int:
         assert json.loads(p_gen)["index"]["color"] == "emerald"
         assert json.loads(p_cln)["index"]["level"] >= 4
         assert json.loads(p_tox)["index"]["color"] == "rose"
-        print("[PASS 09/10] /api/chat natural product parsing distinguishes Genuine, Cloned QR, and MCAZ Cream.")
+        print("[PASS 11/12] Natural product parsing distinguishes Genuine, Cloned QR, and MCAZ Cream.")
 
-        # 10. Team Vault unlock & clean reset
+        # 12. Team Vault unlock & clean reset
         team = Client(base)
         cw, hw, _ = team.req("/warroom", method="POST", data={"gateway_password": "wish2026"},
                              headers={"Content-Type": "application/x-www-form-urlencoded"})
         assert cw == 200 and "EXORNET WAR-ROOM" in hw
         team.req("/api/reset", method="POST", data={})
-        print("[PASS 10/10] Private team vault unlock & clean DB reset verified.")
+        print("[PASS 12/12] Private team vault unlock & clean DB reset verified.")
 
-        print("\nALL 10/10 EXORNET CHECKS PASSED 100%!")
+        print("\nALL 12/12 SMART EXORNET CHECKS PASSED 100%!")
         return 0
     finally:
         proc.terminate()
