@@ -18,6 +18,8 @@ $skipSplash = isset($_GET['nosplash']);
   <link rel="stylesheet" href="/assets/exornet.css">
 </head>
 <body>
+  <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
+  <img id="ambientEmblem" src="/assets/logo.svg" alt="" class="ambient-emblem" aria-hidden="true">
   <?php if (!$skipSplash): ?>
   <!-- 1.2-Second EXORNET Decoy Opening Reveal -->
   <div id="decoySplash" class="decoy-splash" role="presentation" title="Click to continue">
@@ -186,16 +188,16 @@ $skipSplash = isset($_GET['nosplash']);
 
       <div class="evidence-band reveal">
         <div class="stat-row">
-          <div class="stat-card">
-            <div class="stat-num">21%</div>
+          <div class="stat-card reveal reveal-scale">
+            <div class="stat-num" data-count-to="21" data-suffix="%" data-decimals="0">21%</div>
             <div class="stat-lbl">Consumers unknowingly used counterfeit goods</div>
           </div>
-          <div class="stat-card">
-            <div class="stat-num">$1.2B</div>
+          <div class="stat-card reveal reveal-scale reveal-d1">
+            <div class="stat-num" data-count-to="1.2" data-prefix="$" data-suffix="B" data-decimals="1">$1.2B</div>
             <div class="stat-lbl">Estimated annual revenue lost to counterfeits</div>
           </div>
-          <div class="stat-card">
-            <div class="stat-num">8.12%</div>
+          <div class="stat-card reveal reveal-scale reveal-d2">
+            <div class="stat-num" data-count-to="8.12" data-suffix="%" data-decimals="2">8.12%</div>
             <div class="stat-lbl">Of Zimbabwe GDP impacted by fake goods</div>
           </div>
         </div>
@@ -224,28 +226,39 @@ $skipSplash = isset($_GET['nosplash']);
       </div>
 
       <div class="who-grid">
-        <div class="info-tile reveal">
+        <div class="info-tile reveal reveal-left">
           <div class="hub-num">01 • CITIZENS &amp; FAMILIES</div>
           <h3>Everyday Consumers</h3>
           <p>Protects parents, students, and grandparents from losing mobile money to fake promos—and helps households avoid unsafe drinks, creams, and medicines.</p>
         </div>
 
-        <div class="info-tile reveal reveal-d1">
+        <div class="info-tile reveal reveal-right reveal-d1">
           <div class="hub-num">02 • SMALL BUSINESSES</div>
           <h3>Vendors &amp; Tuck-Shop Owners</h3>
           <p>Gives informal traders a fast way to verify suspicious Cash-In messages before handing over goods or cash, and spot questionable wholesale stock early.</p>
         </div>
 
-        <div class="info-tile reveal reveal-d2">
+        <div class="info-tile reveal reveal-left reveal-d1">
           <div class="hub-num">03 • LOCAL INDUSTRY</div>
           <h3>Zimbabwean Brands &amp; Makers</h3>
           <p>Helps genuine local food, beverage, and cosmetic producers catch counterfeit batches and photocopied stickers hurting their reputation and revenue.</p>
         </div>
 
-        <div class="info-tile reveal reveal-d3">
+        <div class="info-tile reveal reveal-right reveal-d2">
           <div class="hub-num">04 • NATIONAL STANDARDS</div>
           <h3>Telecom &amp; Quality Ecosystems</h3>
           <p>Creates structured early-warning signals that complement consumer protection work alongside Econet, CPC, MCAZ, and SAZ.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seamless Negative-Space EXORNET Shield Interlude (Text-Free Brand Moment) -->
+    <section class="brand-interlude reveal reveal-scale" aria-label="EXORNET Brand Emblem">
+      <div class="brand-art-stage">
+        <img id="brandParallaxImg" src="/assets/exornet_cover.jpg" alt="EXORNET Minimalist Shield Mark" class="brand-cover-dark" loading="lazy" decoding="async">
+        <div class="brand-cover-light">
+          <img src="/assets/logo.svg" alt="EXORNET Shield" width="64" height="64" style="filter:invert(0.85) hue-rotate(150deg);">
+          <span style="font-family:var(--font-display);font-size:1.7rem;font-weight:700;letter-spacing:0.32em;padding-left:0.32em;color:var(--text);">EXORNET</span>
         </div>
       </div>
     </section>
