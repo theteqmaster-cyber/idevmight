@@ -324,32 +324,27 @@
 
     function buildBotCardHtml(id, data, lang) {
       const idx = data.index;
-      const segs = [1, 2, 3, 4, 5].map(n => `<span class="spec-seg s${n} ${n <= idx.level ? 'lit' : ''}"></span>`).join('');
+      const fillWidth = Math.max(8, Math.min(100, Number(idx.score) || 0));
       const priv = data.privacy_redactions > 0
         ? `<div class="v-privacy" style="margin-bottom:0.65rem;">Privacy: ${data.privacy_redactions} sensitive code hidden before checking.</div>`
         : '';
       const advice = (data.guidance && data.guidance[lang]) ? data.guidance[lang] : (data.guidance?.en || idx.short);
-      const activeExtra = (lang !== 'en' && lang !== 'sn' && lang !== 'nd')
-        ? `<button type="button" class="lang-pill active" onclick="switchCardLang(${id},'${esc(lang)}')">${esc(lang.toUpperCase())}</button>`
-        : '';
+      const langMeta = window.EXORNET_I18N?.LANGUAGES?.find(l => l.code === lang);
+      const langName = langMeta ? langMeta.name : (data.lang_label || 'English');
 
       return `
         <div class="idx-head">
           <span class="idx-pill ${esc(idx.color)}">${esc(idx.label)}</span>
           <span class="idx-num">Index ${idx.score} / 100</span>
         </div>
-        <div class="spectrum-bar" aria-label="Risk index level ${idx.level} of 5">${segs}</div>
+        <div class="spectrum-bar" aria-label="Risk index ${idx.score} of 100">
+          <div class="spectrum-fill ${esc(idx.color)}" style="width:${fillWidth}%;"></div>
+        </div>
         ${priv}
         <ul class="bot-signals">${(data.signals || []).slice(0, 3).map(s => `<li>${esc(s)}</li>`).join('')}</ul>
         <div class="bot-advice">${esc(advice)}</div>
         <div class="bot-foot">
-          <div class="lang-pills">
-            ${activeExtra}
-            <button type="button" class="lang-pill ${lang==='en'?'active':''}" onclick="switchCardLang(${id},'en')">EN</button>
-            <button type="button" class="lang-pill ${lang==='sn'?'active':''}" onclick="switchCardLang(${id},'sn')">Shona</button>
-            <button type="button" class="lang-pill ${lang==='nd'?'active':''}" onclick="switchCardLang(${id},'nd')">Ndebele</button>
-            <button type="button" class="lang-pill" onclick="document.getElementById('langTriggerBtn')?.click()" title="Choose any of Zimbabwe's 16 official languages">16 Langs ▾</button>
-          </div>
+          <button type="button" class="lang-pill active" onclick="document.getElementById('langTriggerBtn')?.click()" title="Change language">${esc(langName)}</button>
           <span class="ai-meta">${esc(data.meta || '')}</span>
         </div>
       `;
