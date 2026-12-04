@@ -1,4 +1,5 @@
 <?php
+ini_set('display_errors', '0');
 /**
  * api/index.php — Clean Router for EXORNET Web & Mobile Web App.
  *

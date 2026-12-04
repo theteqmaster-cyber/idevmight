@@ -683,9 +683,15 @@ function exr_caimex_call(PDO $pdo, string $kind, string $subject, array $gate1):
                     'ignore_errors' => true,
                 ],
             ]);
-            $resp = @file_get_contents($endpoint, false, $ctx);
-            if (!empty($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $hm)) {
-                $code = (int)$hm[1];
+            $fp = @fopen($endpoint, 'rb', false, $ctx);
+            if ($fp) {
+                $resp = stream_get_contents($fp);
+                $meta = stream_get_meta_data($fp);
+                fclose($fp);
+                $hdrs = $meta['wrapper_data'] ?? [];
+                if (!empty($hdrs[0]) && preg_match('/\s(\d{3})\s/', (string)$hdrs[0], $hm)) {
+                    $code = (int)$hm[1];
+                }
             }
         }
 
