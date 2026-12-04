@@ -74,21 +74,25 @@ $skipSplash = isset($_GET['nosplash']);
 
         <div class="hero-visual" aria-label="Real Zimbabwe scam and counterfeit awareness showcase">
           <div class="hero-rotator" id="heroRotator">
+            <div class="hero-skeleton skeleton-shimmer" aria-hidden="true">
+              <div class="hero-skeleton-line" style="width:52%;"></div>
+              <div class="hero-skeleton-line" style="width:76%;"></div>
+            </div>
             <div class="hero-slide active" data-caption="01 / Fake Econet SIM &amp; Data Phishing Trap">
-              <img src="/assets/media/hero_scam_sim.jpg" alt="Real Econet Wireless warning against fake SIM reward phishing site">
+              <img src="/assets/media/hero_scam_sim.jpg" alt="Real Econet Wireless warning against fake SIM reward phishing site" decoding="async" fetchpriority="high">
             </div>
             <div class="hero-slide" data-caption="02 / Seized Counterfeit Drinks &amp; Groceries in Zimbabwe">
-              <img src="/assets/media/hero_counterfeit_raid.jpg" alt="Zimbabwe enforcement seizure of counterfeit cooking oil, drinks, and groceries">
+              <img src="/assets/media/hero_counterfeit_raid.jpg" alt="Zimbabwe enforcement seizure of counterfeit cooking oil, drinks, and groceries" decoding="async">
             </div>
             <div class="hero-slide" data-caption="03 / Forwarded WhatsApp Free-Data Scam Alert">
-              <img src="/assets/media/hero_whatsapp_scam.jpg" alt="Real Econet Wireless alert against forwarded WhatsApp ZiG data scam">
+              <img src="/assets/media/hero_whatsapp_scam.jpg" alt="Real Econet Wireless alert against forwarded WhatsApp ZiG data scam" decoding="async">
             </div>
             <div class="hero-slide" data-caption="04 / CPC Zimbabwe Repackaged Counterfeit Crackdown">
-              <img src="/assets/media/hero_cpc_seizure.jpg" alt="Consumer Protection Commission Zimbabwe counterfeit sugar crackdown">
+              <img src="/assets/media/hero_cpc_seizure.jpg" alt="Consumer Protection Commission Zimbabwe counterfeit sugar crackdown" decoding="async">
             </div>
           </div>
 
-          <div class="hero-caption-bar">
+          <div id="heroCaptionBar" class="hero-caption-bar">
             <span id="heroCaption" class="hero-caption-text">01 / Fake Econet SIM &amp; Data Phishing Trap</span>
             <div class="hero-dots" role="tablist" aria-label="Showcase slides">
               <button type="button" class="hero-dot active" aria-label="Slide 1"></button>
@@ -194,11 +198,11 @@ $skipSplash = isset($_GET['nosplash']);
         </div>
 
         <div class="evidence-pair">
-          <div class="evidence-shot">
-            <img src="/assets/media/evidence_invest_scam.jpg" alt="Real Econet Wireless alert against bogus investment scam" loading="lazy">
+          <div class="evidence-shot skeleton-shimmer">
+            <img src="/assets/media/evidence_invest_scam.jpg" alt="Real Econet Wireless alert against bogus investment scam" loading="lazy" decoding="async">
           </div>
-          <div class="evidence-shot">
-            <img src="/assets/media/evidence_zim_stats.png" alt="Zimbabwe fight against counterfeits verified statistics" loading="lazy">
+          <div class="evidence-shot skeleton-shimmer">
+            <img src="/assets/media/evidence_zim_stats.png" alt="Zimbabwe fight against counterfeits verified statistics" loading="lazy" decoding="async">
           </div>
         </div>
       </div>

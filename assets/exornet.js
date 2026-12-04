@@ -31,11 +31,13 @@
     setTimeout(dismiss, 1200);
   }
 
-  // 2-Second Seamless Hero Visual Rotator (4 real Zimbabwe scam & counterfeit visuals)
+  // Preload-First Skeleton -> Calm Borderless Rotating Hero Visuals
   const rotator = document.getElementById('heroRotator');
   if (rotator) {
     const slides = Array.from(rotator.querySelectorAll('.hero-slide'));
+    const imgs = slides.map(s => s.querySelector('img')).filter(Boolean);
     const dots = Array.from(document.querySelectorAll('.hero-dot'));
+    const capBar = document.getElementById('heroCaptionBar');
     const capEl = document.getElementById('heroCaption');
     let cur = 0;
     let paused = false;
@@ -49,14 +51,40 @@
       }
     };
 
-    dots.forEach((d, idx) => d.addEventListener('click', () => show(idx)));
-    rotator.addEventListener('mouseenter', () => { paused = true; });
-    rotator.addEventListener('mouseleave', () => { paused = false; });
+    const waitImg = (img) => {
+      if (img.complete && img.naturalWidth > 0) {
+        return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+      }
+      return new Promise((res) => {
+        img.addEventListener('load', () => (img.decode ? img.decode().catch(() => {}).finally(res) : res()), { once: true });
+        img.addEventListener('error', res, { once: true });
+      });
+    };
 
-    setInterval(() => {
-      if (!paused) show(cur + 1);
-    }, 2000);
+    Promise.all(imgs.map(waitImg)).then(() => {
+      rotator.classList.add('ready');
+      if (capBar) capBar.classList.add('ready');
+      dots.forEach((d, idx) => d.addEventListener('click', () => show(idx)));
+      rotator.addEventListener('mouseenter', () => { paused = true; });
+      rotator.addEventListener('mouseleave', () => { paused = false; });
+
+      setInterval(() => {
+        if (!paused) show(cur + 1);
+      }, 2400);
+    });
   }
+
+  // Shimmer skeleton fade-in for secondary evidence visuals once decoded
+  document.querySelectorAll('.evidence-shot').forEach((wrap) => {
+    const img = wrap.querySelector('img');
+    if (!img) return;
+    const revealImg = () => {
+      wrap.classList.remove('skeleton-shimmer');
+      wrap.classList.add('loaded');
+    };
+    if (img.complete && img.naturalWidth > 0) revealImg();
+    else img.addEventListener('load', revealImg, { once: true });
+  });
 
   // Subtle IntersectionObserver Scroll Reveal
   const els = Array.from(document.querySelectorAll('.reveal'));
